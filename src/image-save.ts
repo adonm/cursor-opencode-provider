@@ -147,8 +147,8 @@ export async function executeCursorImageSave(
     // three: nothing here should confirm whether an id was ever valid.
     throw new Error("No pending Cursor image matches that id. It may have already been saved or expired.")
   }
-  // The path stays reserved through the permission wait, so another image
-  // staged meanwhile under the same name is kept beside it.
+  // The bytes stay charged to the process budget through the permission wait,
+  // so a long approval cannot be starved by later staging.
   try {
     return await commitCursorImage(image, ctx)
   } finally {

@@ -228,7 +228,7 @@ import {
   imageMimeForPath,
   remapCursorImageWritePath,
 } from "./protocol/generate-image.js"
-import { distinctInputImagePath, stageCursorImage } from "./image-staging.js"
+import { stageCursorImage } from "./image-staging.js"
 import { IMAGE_PERMISSION_DENIED_PREFIX } from "./image-save.js"
 import { checkpointTokenDetails, getCheckpoint, setCheckpoint } from "./protocol/checkpoint.js"
 import {
@@ -951,38 +951,6 @@ function imageWriteSuccessFrame(execId: number, path: string, bytes: number): Ui
       write_result: { success: { path, lines_created: 0, file_size: bytes } },
     },
   })
-}
-
-/**
- * What the model must hear about a copy of an input image: nothing when it was
- * saved where Cursor said, otherwise where it went or that it was not saved.
- */
-function inputImageCopyNote(
-  metadata: Record<string, unknown>,
-  error: string | undefined,
-  options: { stagingRefused?: boolean } = {},
-): string | undefined {
-  const savedPath = typeof metadata.path === "string" ? metadata.path : undefined
-  if (!savedPath) return undefined
-  const requested = typeof metadata.requestedPath === "string" ? metadata.requestedPath : undefined
-  if (error === undefined) {
-    return requested
-      ? `The copy of an attached image meant for ${requested} was saved as ${savedPath}, `
-        + `because ${requested} holds a different image.`
-      : undefined
-  }
-  const reason = error.replace(`${IMAGE_PERMISSION_DENIED_PREFIX} `, "").trim() || "the save failed"
-  // Staging may fail even when the intended path already holds the same bytes,
-  // or before collision resolution finishes. Do not claim that path is absent.
-  if (options.stagingRefused) {
-    return `The copy of an attached image meant for ${requested ?? savedPath} was not saved (${reason}). `
-      + "The image itself is still in this conversation."
-  }
-  return requested
-    ? `The copy of an attached image meant for ${requested} was not saved (${reason}); `
-      + `${requested} holds a different image. The image itself is still in this conversation.`
-    : `The copy of an attached image at ${savedPath} was not saved (${reason}), so that file does not exist. `
-      + "The image itself is still in this conversation."
 }
 
 /** The one GenerateImage call Cursor has started and not yet completed, if exactly one. */
@@ -1978,7 +1946,6 @@ const execHeartbeatCount = new WeakMap<PendingExec, number>()
 /** A Cursor exec the host still runs, as opposed to an interaction answer or a display-only mirror. */
 function isOwedCursorExec(pending: PendingExec): boolean {
   return !pending.bridged
-    && !pending.answered
     && pending.resultField !== ASK_QUESTION_RESULT_FIELD
     && pending.resultField !== SWITCH_MODE_RESULT_FIELD
     && pending.resultField !== CREATE_PLAN_RESULT_FIELD
@@ -3012,7 +2979,7 @@ export async function cancelPendingExecsForFreshTurn(session: CursorSession): Pr
   if (session.closed || session.pending.size === 0) return 0
   const synthetic: ExtractedToolResult[] = []
   for (const [execId, pending] of session.pending.entries()) {
-    if (pending.bridged || pending.aborted || pending.answered) continue
+    if (pending.bridged || pending.aborted) continue
     if (pending.state !== "pending") continue
     // Bridged interactions (CreatePlan / AskQuestion / SwitchMode) included:
     // a host result already in the prompt was delivered before this cancel,
@@ -4095,14 +4062,6 @@ async function deliverContinuationResultsNow(
     } else if (pending.aborted) {
       if (isShellResultField(pending.resultField)) consumeCursorShellResult(r.toolCallId, r.output)
       trace(`continuation: dropped the result of execId=${r.execId}, which Cursor aborted`)
-    } else if (pending.answered) {
-      trace(`continuation: Cursor already has the reply for execId=${r.execId} tool=${pending.toolName}; ` +
-        `writing nothing failed=${r.error !== undefined}`)
-      // Only input-image copies are answered. Cursor was told the copy was saved
-      // before the host asked, at the path the model knows; say when it was not
-      // saved, or was saved under another name.
-      const note = inputImageCopyNote(pending.resultMetadata ?? {}, r.error)
-      if (note) stepNotes.push(note)
     } else if (!pending.bridged) {
       try {
         const shellResult = isShellResultField(pending.resultField)
@@ -4324,7 +4283,7 @@ async function deliverContinuationResultsNow(
         trace(`continuation: mirrored todoread snapshot items=${snapshot.length}`)
       }
     }
-    if (pending.aborted || pending.answered) continue
+    if (pending.aborted) continue
     session.usageEstimate.inputTokens += estimateTokens(r.output.length)
     if (pending.bridged) {
       trace(
@@ -4389,8 +4348,8 @@ async function deliverContinuationResultsNow(
       // Every result of this step was already delivered, and its notes with it.
       trace(`continuation: host notes belong to an already delivered step; not injected again count=${stepNotes.length}`)
     } else if (session.stream.isClosed()) {
-      // Cursor ended the Run while the host ran answered steps; its reply is
-      // queued and its turn is over, so the notes ride the next user turn.
+      // Cursor ended the Run while the host ran its steps; its reply is queued
+      // and its turn is over, so the notes ride the next user turn.
       if (session.openCodeSessionId) {
         appendUndeliveredHostNotes(session.openCodeSessionId, [{ notes: stepNotes, order: nextHostNoteOrder++ }])
       }
@@ -6893,8 +6852,49 @@ export async function pump(
           // reads the client's WriteResult back). OpenCode's `write` takes a
           // string, so those bytes are staged and committed by the host tool
           // that can raise the `edit` permission before anything hits disk.
+          // Cursor's own copies of a Run's input images use the same exec shape,
+          // but Cursor neither waits for nor reads their result, so they are
+          // answered and dropped here instead.
           const binaryWrite = binaryWritePayload(parsed)
           if (binaryWrite) {
+            // Neither kind of uncorrelated write names a call. A generated image's
+            // write runs inside its GenerateImage call, which Cursor completes only
+            // after reading this write's result; a Run's input images are Cursor's
+            // own copies, never completed, and repeat byte-identical on a resume.
+            const imageHash = imageContentHash(binaryWrite.data)
+            const generateImageCallId = displayCallId ? undefined : openGenerateImageCallId(session)
+            const inputImage = !displayCallId && !generateImageCallId && !!session.historyImages
+              && runHasHistoryImage(session.historyImages, imageHash)
+            // Cursor CLI's agent fires the write of an input image's copy and ignores
+            // its result: nothing on this host needs those bytes. Answer it as that
+            // client would, naming the path it asked for, and stage nothing — no save
+            // tool, no file, no pending step.
+            if (inputImage) {
+              try {
+                // A Run Cursor already ended cannot take the reply, and needs none.
+                if (!session.stream.isClosed()) {
+                  if (!await writeExecFrames(
+                    [imageWriteSuccessFrame(parsed.id, binaryWrite.path, binaryWrite.data.length)],
+                    `answer input image write id=${parsed.id}`,
+                  )) return
+                }
+              } catch (error) {
+                if (!session.stream.isClosed()) throw error
+                trace(`exec: Cursor ended the Run before the input-image reply id=${parsed.id}; it never reads it`)
+              }
+              // Nothing ran on the host, so history holds no result for it.
+              replaySafety.recordProviderAnswer(parsed.id, "input-image")
+              trace(
+                `exec: input-image copy answered without saving id=${parsed.id} ` +
+                  `path=${JSON.stringify(binaryWrite.path)} bytes=${binaryWrite.data.length}`,
+              )
+              // It emits no host tool call, but it still counts toward this step's
+              // listed calls, as the save row it replaced did.
+              resolveParallelStepCall(ensureParallelStep(), `cursor_${session.sessionId}_${parsed.id}`)
+              disposeExecCall()
+              if (closeIfParallelStepComplete()) return
+              continue
+            }
             if (!advertisedToolNameSet.has(CURSOR_IMAGE_SAVE_TOOL)) {
               const reason =
                 "This OpenCode agent cannot write binary file content. "
@@ -6924,67 +6924,21 @@ export async function pump(
               workspaceRoot,
               projectDir,
             })
-            // Neither kind of uncorrelated write names a call. A generated image's
-            // write runs inside its GenerateImage call, which Cursor completes only
-            // after reading this write's result; a Run's input images are Cursor's
-            // own copies, never completed, and repeat byte-identical on a resume.
-            const imageHash = imageContentHash(binaryWrite.data)
-            const generateImageCallId = displayCallId ? undefined : openGenerateImageCallId(session)
-            const inputImage = !displayCallId && !generateImageCallId && !!session.historyImages
-              && runHasHistoryImage(session.historyImages, imageHash)
-            let target = remapped
             let imageId: string
             try {
-              if (inputImage) target = distinctInputImagePath(remapped, binaryWrite.data, imageHash)
               imageId = stageCursorImage({
-                path: target,
+                path: remapped,
                 projectDir,
-                mime: imageMimeForPath(target, binaryWrite.data),
+                mime: imageMimeForPath(remapped, binaryWrite.data),
                 data: binaryWrite.data,
                 sessionId: session.openCodeSessionId,
               })
             } catch (error) {
               const reason = (error as Error).message
-              if (inputImage) {
-                // Cursor ignores a copy's WriteResult. Keep its failure notice
-                // before replying, so a failed reply cannot lose the note too.
-                const note = inputImageCopyNote({ path: remapped }, reason, { stagingRefused: true })
-                if (note) {
-                  if (session.stream.isClosed()) {
-                    if (session.openCodeSessionId) {
-                      appendUndeliveredHostNotes(session.openCodeSessionId, [{ notes: [note], order: nextHostNoteOrder++ }])
-                    }
-                  } else if (!await injectHostNotes(session, [note])) return
-                }
-              }
-              // Queued input copies need no reply once Cursor ended the Run.
-              if (!(inputImage && session.stream.isClosed())
-                && !await rejectExec(parsed, reason, "binary write not staged")) return
+              if (!await rejectExec(parsed, reason, "binary write not staged")) return
               disposeExecCall()
               if (closeIfParallelStepComplete()) return
               continue
-            }
-            // Cursor CLI's agent fires the write of an input image's copy and ignores
-            // its result, so Cursor may finish the turn and close the Run while the
-            // host still asks to save it. Reply now, as that client would; the
-            // permission-gated save still runs as the host step and writes nothing back.
-            if (inputImage) {
-              const beforeReply = lastFrameArrival()
-              try {
-                // A Run Cursor already ended (its frames queued while the host
-                // saved an earlier image) cannot take the reply, and needs none.
-                if (!session.stream.isClosed()) {
-                  if (!await writeExecFrames(
-                    [imageWriteSuccessFrame(parsed.id, target, binaryWrite.data.length)],
-                    `answer input image write id=${parsed.id}`,
-                  )) return
-                  invalidateResumeCheckpoint(session, beforeReply, true)
-                }
-              } catch (error) {
-                if (!session.stream.isClosed()) throw error
-                trace(`exec: Cursor ended the Run before the input-image reply id=${parsed.id}; it never reads it`)
-              }
-              trace(`recovery: input-image write answered at once; Cursor neither waits for nor completes it execId=${parsed.id}`)
             }
             if (displayCallId) session.displayToolCalls.delete(displayCallId)
             // The write reaches the host as the save tool: Cursor's later outcome adds no row.
@@ -6999,22 +6953,18 @@ export async function pump(
               false,
               {
                 ...parsed.resultMetadata,
-                path: target,
+                path: remapped,
                 binaryWriteBytes: undefined,
                 imageByteLength: binaryWrite.data.length,
                 ...(generateImageCallId ? { generateImageCallId } : {}),
-                ...(inputImage ? { inputImage: true } : {}),
-                // Cursor's own path, which the model was given, when the copy went beside it.
-                ...(target !== remapped ? { requestedPath: remapped } : {}),
               },
-              inputImage,
             )
             const toolCallId = `cursor_${session.sessionId}_${parsed.id}`
             trace(
               `exec: binary write STAGED toolCallId=${toolCallId} ` +
-                `requested=${JSON.stringify(binaryWrite.path)} target=${JSON.stringify(target)} ` +
-                `bytes=${binaryWrite.data.length} kind=${inputImage ? "input-image"
-                  : generateImageCallId ? `generated callId=${generateImageCallId.replace(/\r?\n/g, "\\n")}` : "uncorrelated"}`,
+                `requested=${JSON.stringify(binaryWrite.path)} target=${JSON.stringify(remapped)} ` +
+                `bytes=${binaryWrite.data.length} kind=${generateImageCallId
+                  ? `generated callId=${generateImageCallId.replace(/\r?\n/g, "\\n")}` : "uncorrelated"}`,
             )
             emittedHostTools++
             closeOpenSpans()

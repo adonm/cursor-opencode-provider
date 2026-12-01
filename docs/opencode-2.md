@@ -158,8 +158,9 @@ that hook also require the display label.
 
 The plugin supplies its own Cursor SDK even when the host's generic package loader already created one. Each new Run resolves the active integration credential and applies on-demand renewal; a token captured by the generic loader or its options cannot bypass that resolver.
 
-Image copies and generation use `cursor_image_save` with native permission
-assertions; see [image staging limits](../README.md#saving-cursor-images).
+Generated images use `cursor_image_save` with native permission
+assertions; Cursor's copies of input images are answered and dropped instead,
+never staged. See [image staging limits](../README.md#saving-cursor-images).
 
 ## From a local clone
 
@@ -371,10 +372,10 @@ a rejected credential on an untouched resumed attempt. Checkpoints received
 while a completed tool result drains remain eligible only after Cursor acknowledges
 the matching tool completion. A late pre-result checkpoint cannot authorize replay.
 Question, mode-switch and plan replies use the same acknowledgement guard;
-display-only todo mirrors do not wait for a second completion. Saves of
-Cursor's input-image copies, which name no call and are never completed, do
-not wait either; Cursor gets their reply at once, and a Run it finishes while a
-save waits for approval is kept until the save is answered. A generated image's
+display-only todo mirrors do not wait for a second completion. Cursor's
+input-image copies, which name no call and are never completed, leave no result
+at all: the provider answers them on Cursor's exec channel and drops them. A
+generated image's
 save waits for its GenerateImage completion. A resumed Run counts the images
 the interrupted Run sent. Terminal drains
 recognize matching completions too. Follow-ups retain

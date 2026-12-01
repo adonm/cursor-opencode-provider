@@ -271,12 +271,13 @@ These are failure lessons shared by both hosts, not a replacement for
   on the server and send no reply, so waiting for another completion blocks every
   later checkpoint. A result with no call id can never be acknowledged either:
   Cursor's uncorrelated input-image writes left every later checkpoint refused,
-  which also stopped those images counting as held, so each turn re-sent and
-  re-saved them ([#138](https://github.com/oakimov/cursor-opencode-provider/issues/138),
+  which also stopped those images counting as held, so each turn re-sent them
+  ([#138](https://github.com/oakimov/cursor-opencode-provider/issues/138),
   `test/input-image-write.test.ts`). Before adding a wait, name the completion
   that ends it. Cursor does not wait for those copies either: holding its reply
   for an approval prompt let Cursor finish and close the Run first, and the
-  late result rebuilt the turn, which copied the images again in a loop. A
+  late result rebuilt the turn, which copied the images again in a loop. They
+  are not host work at all now: answer the copy and drop it. A
   resumed Run must also inherit the images its checkpoint holds, or the next
   turn sends them again. Normal pumps and terminal drains must both consume validated
   completions; otherwise the drain cannot confirm the checkpoint's history images
@@ -555,11 +556,15 @@ These are failure lessons shared by both hosts, not a replacement for
   approval waits and failures. Regress the binary-write-to-save path with 35
   images, saturation, refusal/retry and separate module graphs
   (`test/input-image-write.test.ts`, `test/generate-image.test.ts`).
-  The first refusal regression checked only WriteResult. Cursor ignores that
-  result for input-image copies, so a refusal before staging also needs a host
-  note; no save-tool result will arrive to create it. Retain it across a closed
-  Run or a failed write, and avoid claiming an existing target is absent
-  (`inputImageCopyNote`, staging-refusal cases in `test/input-image-write.test.ts`).
+- **Only generated images need saving; Cursor's copies of a Run's own input
+  images do not.** Those copies arrive as the same binary `write_args` shape, so
+  treating them as save work asked the user to approve a file the model can
+  never use, and wrote it under the project `assets/` folder. Cursor CLI fires
+  the copy and never reads its result, so answer the exec on Cursor's channel
+  with the path it asked for and drop it: no staged bytes, no `cursor_image_save`
+  step, no pending exec. Match a copy by content hash against the Run's own
+  images, and only when no display call or GenerateImage call claims the write.
+  A generated image's write is unchanged (`test/input-image-write.test.ts`).
 
 ## Context, caching and accounting
 

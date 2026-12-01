@@ -20,8 +20,6 @@
  */
 
 import { randomUUID } from "node:crypto"
-import fs from "node:fs"
-import path from "node:path"
 
 export type PendingCursorImage = {
   id: string
@@ -64,7 +62,7 @@ const globals = globalThis as typeof globalThis & {
   [SAVING_IMAGES]?: Map<string, PendingCursorImage>
 }
 const pending = globals[PENDING_IMAGES] ??= new Map<string, PendingCursorImage>()
-/** Claimed images whose save, permission wait included, has not finished; they keep their path. */
+/** Claimed images whose save, permission wait included, has not finished; their bytes stay charged. */
 const saving = globals[SAVING_IMAGES] ??= new Map<string, PendingCursorImage>()
 
 export class StagedImageTooLargeError extends Error {
@@ -128,7 +126,7 @@ export function stageCursorImage(input: StageCursorImageInput, now = Date.now())
 /**
  * Claim a staged image. Single use: a replayed or guessed id finds nothing, so
  * the commit tool cannot be driven twice or by a caller that never had a real
- * handle. The claimed image keeps its path reserved until
+ * handle. The claimed image's bytes stay charged to the process budget until
  * {@link finishCursorImageSave}.
  */
 export function takePendingCursorImage(
@@ -143,56 +141,9 @@ export function takePendingCursorImage(
   return image
 }
 
-/** The save of a claimed image ended, written or not; its path is free again. */
+/** The save of a claimed image ended, written or not; its bytes are released. */
 export function finishCursorImageSave(id: string): void {
   saving.delete(id)
-}
-
-function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
-  return a.length === b.length && Buffer.from(a.buffer, a.byteOffset, a.length)
-    .equals(Buffer.from(b.buffer, b.byteOffset, b.length))
-}
-
-/** Whether `target` is free for `data`: absent, or already holding those bytes. */
-function holdsOnlyBytes(target: string, data: Uint8Array): boolean {
-  for (const image of [...pending.values(), ...saving.values()]) {
-    if (image.path === target && !sameBytes(image.data, data)) return false
-  }
-  let stat: fs.Stats
-  try {
-    stat = fs.lstatSync(target)
-  } catch {
-    return true
-  }
-  // A link or directory is never overwritten through; the save refuses links.
-  if (!stat.isFile()) return false
-  if (stat.size !== data.length) return false
-  try {
-    return sameBytes(fs.readFileSync(target), data)
-  } catch {
-    return false
-  }
-}
-
-/** Names tried beside a taken one before an image is refused rather than overwrite a file. */
-const MAX_DISTINCT_NAMES = 100
-
-/**
- * A Run's input images often share a file name (three different `cvs.png`).
- * Cursor writes each to `assets/<name>`, so the later ones would replace the
- * earlier. Keep an image whose name is taken by other bytes, on disk, staged or
- * being saved, beside it as `<name>-<hash12><ext>`, or `<name>-<hash12>-<n><ext>`
- * when that is taken too; the WriteResult reports that path.
- */
-export function distinctInputImagePath(target: string, data: Uint8Array, hash: string): string {
-  if (holdsOnlyBytes(target, data)) return target
-  const extension = path.extname(target)
-  const stem = `${target.slice(0, target.length - extension.length)}-${hash.slice(0, 12)}`
-  for (let n = 1; n <= MAX_DISTINCT_NAMES; n++) {
-    const candidate = `${stem}${n === 1 ? "" : `-${n}`}${extension}`
-    if (holdsOnlyBytes(candidate, data)) return candidate
-  }
-  throw new Error(`No free name for the image beside ${target}; nothing was overwritten.`)
 }
 
 /** Drop a staged image whose turn ended without committing it. */

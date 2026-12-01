@@ -74,11 +74,19 @@ export function takeAppendedInjection(
  * - `edit-handshake`: the empty read before an edit creates a new file;
  * - `task-attachment`: the placeholder read of a Task's attachment;
  * - `force-background`: the bare `NOT_FOUND` status refusing Cursor's request to move a call it
- *   already sent to the background. It names no new call and tells the model nothing.
+ *   already sent to the background. It names no new call and tells the model nothing;
+ * - `input-image`: the `WriteSuccess` answering Cursor's own copy of a Run's input image, which
+ *   names no call, is never completed and leaves no bytes on this host.
  * `edit-handshake` and `task-attachment` are only complete with their call's host result: the
  * edit's write, the Task.
  */
-export type ProviderAnswer = "terminal-read" | "missing-read" | "edit-handshake" | "task-attachment" | "force-background"
+export type ProviderAnswer =
+  | "terminal-read"
+  | "missing-read"
+  | "edit-handshake"
+  | "task-attachment"
+  | "force-background"
+  | "input-image"
 
 const OWNED_ANSWERS: ReadonlySet<ProviderAnswer> = new Set(["edit-handshake", "task-attachment"])
 

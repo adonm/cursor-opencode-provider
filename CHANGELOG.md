@@ -27,6 +27,7 @@
 
 ### Fixed
 
+- Cursor's copies of a Run's input images are answered on Cursor's own exec channel and dropped. They no longer stage bytes, write files under the project `assets/` folder, or emit `cursor_image_save` tool calls, so the host no longer asks to approve or save a copy the model cannot use. Generated images still save through `cursor_image_save`.
 - A plugin loaded from a local OpenCode 2.x build publishes that build's `dist/index.js` as its AI SDK package. When the plugin's SDK hook does not supply a model, OpenCode now imports the local build instead of installing the published package. `CURSOR_OPENCODE2_DEV_ENTRY` still takes priority, `CURSOR_OPENCODE2_USE_LOCAL_DIST=0` keeps the published package, and registry installs are unchanged ([#185](https://github.com/oakimov/cursor-opencode-provider/issues/185), @adonm).
 - OpenCode 2.x refreshes an expired Cursor model catalog on host activity without reloading the Location. Failed refreshes keep the last good catalog ([#194](https://github.com/oakimov/cursor-opencode-provider/issues/194), @adonm).
 - Use published Fast and long-context rates for selectable Cursor models. The pricing table takes precedence, followed by the Cursor model page and the provider's API list rate for supported gaps. OpenCode 2.x displays the context tiers. OpenCode 1.19.6 shows the flat model rate and uses the applicable tier when recording a step's cost. Auto stays unpriced because billing can vary by route and plan. ([#199](https://github.com/oakimov/cursor-opencode-provider/pull/199))

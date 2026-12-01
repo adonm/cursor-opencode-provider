@@ -100,8 +100,10 @@ without a variant retains Cursor's declared default effort for that tier.
 Saved 500k variants on the base/Fast entries remain valid after upgrading;
 reselect the dedicated 500k entry to use its full host context budget.
 
-Image copies and generation use the classic plugin's permission-gated
-`cursor_image_save`; see [image staging limits](../README.md#saving-cursor-images).
+Generated images use the classic plugin's permission-gated
+`cursor_image_save`; Cursor's copies of input images are answered and dropped
+instead, never staged. See
+[image staging limits](../README.md#saving-cursor-images).
 
 ## Usage and cost
 
@@ -243,10 +245,10 @@ a rejected credential on an untouched resumed attempt. Checkpoints received
 while a completed tool result drains remain eligible only after Cursor acknowledges
 the matching tool completion. A late pre-result checkpoint cannot authorize replay.
 Question, mode-switch and plan replies use the same acknowledgement guard;
-display-only todo mirrors do not wait for a second completion. Saves of
-Cursor's input-image copies, which name no call and are never completed, do
-not wait either; Cursor gets their reply at once, and a Run it finishes while a
-save waits for approval is kept until the save is answered. A generated image's
+display-only todo mirrors do not wait for a second completion. Cursor's
+input-image copies, which name no call and are never completed, leave no result
+at all: the provider answers them on Cursor's exec channel and drops them. A
+generated image's
 save waits for its GenerateImage completion. A resumed Run counts the images
 the interrupted Run sent. Terminal drains
 recognize matching completions too. Follow-ups retain

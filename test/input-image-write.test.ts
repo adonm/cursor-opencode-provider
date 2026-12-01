@@ -4,23 +4,14 @@ import os from "node:os"
 import path from "node:path"
 import type { LanguageModelV3StreamPart } from "@ai-sdk/provider"
 import { getHostCacheDirOverride, opencodeProjectDir, setHostCacheDirOverride } from "../src/context/paths.js"
-import { executeCursorImageSave, IMAGE_PERMISSION_DENIED_PREFIX } from "../src/image-save.js"
+import { executeCursorImageSave } from "../src/image-save.js"
 import { imageContentHash } from "../src/image-input.js"
 import {
   clearPendingCursorImages,
-  discardPendingCursorImage,
-  distinctInputImagePath,
-  finishCursorImageSave,
-  MAX_RETAINED_IMAGE_BYTES,
-  MAX_STAGED_IMAGE_BYTES,
   pendingCursorImageCount,
-  stageCursorImage,
-  takePendingCursorImage,
 } from "../src/image-staging.js"
 import {
-  attachSessionHeartbeat,
   deliverContinuationResults,
-  releaseHostNoteInjectionsForTests,
   pump,
   pumpWithRecovery,
   resetTurnStateForTests,
@@ -74,7 +65,7 @@ function frame(message: Record<string, unknown>): Frame {
 const ended = () => frame({ interaction_update: { turn_ended: {} } })
 const checkpoint = (bytes: Uint8Array) => frame({ conversation_checkpoint_update: bytes })
 const completed = (call_id: string) => frame({ interaction_update: { tool_call_completed: { call_id } } })
-// Cursor's copy of an image, and a generated image's write, both name no call.
+/** Cursor's copy of an input image, and a generated image's write, both name no call. */
 const imageWrite = (id: number, data: Uint8Array, file = "/elsewhere/assets/cvs.png") => frame({
   exec_server_message: { id, write_args: { path: file, file_bytes: data } },
 })
@@ -166,425 +157,159 @@ function collect() {
 
 const ids = { textId: "text", reasoningId: "reasoning" }
 
+const toolCalls = (parts: readonly LanguageModelV3StreamPart[]) =>
+  parts.filter((part) => part.type === "tool-call")
+
 /** Pump to the save step, answer it with `outcome`, and return the save call. */
 async function saveStep(run: ReturnType<typeof imageRun>, execId: number, outcome: "saved" | "denied" | "failed") {
   const first = collect()
   await pump(run.session, first.controller, ids)
   const save = first.parts.find((part) => part.type === "tool-call")
   expect(save).toMatchObject({ toolName: CURSOR_IMAGE_SAVE_TOOL })
-  const error = outcome === "denied" ? `${IMAGE_PERMISSION_DENIED_PREFIX} rejected by the user`
-    : outcome === "failed" ? "Could not save the generated image: disk full" : undefined
+  const error = outcome === "denied" ? "permission denied" : outcome === "failed" ? "disk full" : undefined
   const metadata = run.session.pending.get(execId)?.resultMetadata
   expect(await deliverContinuationResults(run.session, [{
     sessionId: run.session.sessionId, execId, toolCallId: save!.type === "tool-call" ? save!.toolCallId : "",
-    toolName: CURSOR_IMAGE_SAVE_TOOL, output: error ?? "Saved the generated image", ...(error ? { error } : {}),
+    toolName: CURSOR_IMAGE_SAVE_TOOL, output: error ?? "Saved the image", ...(error ? { error } : {}),
   }])).toBe(run.session)
   return metadata
 }
 
-describe("Cursor's input-image writes", () => {
-  it.each(["saved", "denied", "failed"] as const)(
-    "let later checkpoints resume the Run once %s, and the turn ends holding the image",
-    async outcome => {
-      const resume = Uint8Array.of(10, 2, 7, 7)
-      const run = imageRun([imageWrite(1, PNG_A), checkpoint(resume), ended()], [PNG_A])
-      const metadata = await saveStep(run, 1, outcome)
-      expect(metadata).toMatchObject({ inputImage: true })
-      expect(metadata?.generateImageCallId).toBeUndefined()
-      expect(run.session.unacknowledgedHostResults ?? []).toEqual([])
-      await pump(run.session, collect().controller, ids)
-
-      expect(run.session.resumeCheckpoint).toEqual(resume)
-      // So the next Run skips the image and Cursor does not write it again.
-      expect(heldHistoryImageHashes(HOST_SESSION, run.session.conversationId, resume))
-        .toEqual(new Set([imageContentHash(PNG_A)]))
-    },
-  )
-
-  it("does not count a checkpoint from before the save", async () => {
-    const early = Uint8Array.of(10, 2, 1, 1)
-    const run = imageRun([checkpoint(early), imageWrite(1, PNG_A), ended()], [PNG_A])
-    await saveStep(run, 1, "saved")
-    await pump(run.session, collect().controller, ids)
-    expect(run.session.resumeCheckpoint).toBeUndefined()
-    expect(heldHistoryImageHashes(HOST_SESSION, run.session.conversationId, early)).toBeUndefined()
-  })
-
-  it("keeps waiting for any other uncorrelated write, which no completion can acknowledge", async () => {
-    const later = Uint8Array.of(10, 2, 3, 3)
-    const run = imageRun([imageWrite(1, PNG_B), checkpoint(later), ended()], [PNG_A])
-    const metadata = await saveStep(run, 1, "saved")
-    expect(metadata?.inputImage).toBeUndefined()
-    expect(run.session.unacknowledgedHostResults).toEqual([{ callId: undefined, afterFrame: expect.any(Number) }])
-    await pump(run.session, collect().controller, ids)
-    expect(run.session.resumeCheckpoint).toBeUndefined()
-  })
-
-  it("does not take a model's own write of matching bytes for Cursor's copy", async () => {
-    const run = imageRun([frame({ exec_server_message: { id: 1, write_args: {
-      path: "/elsewhere/assets/cvs.png", file_bytes: PNG_A, tool_call_id: "model-write",
-    } } }), ended()], [PNG_A])
-    const metadata = await saveStep(run, 1, "saved")
-    expect(metadata?.inputImage).toBeUndefined()
-    expect(metadata?.path).toEndWith(`${path.sep}cvs.png`)
-  })
-
-  it("saves a same-named different image beside the first and reports that path to Cursor", async () => {
-    const run = imageRun([imageWrite(1, PNG_B), ended()], [PNG_B])
-    fs.mkdirSync(run.assets, { recursive: true })
-    fs.writeFileSync(path.join(run.assets, "cvs.png"), PNG_A)
-    const hashed = path.join(run.assets, `cvs-${imageContentHash(PNG_B).slice(0, 12)}.png`)
-    const metadata = await saveStep(run, 1, "saved")
-    expect(metadata?.path).toBe(hashed)
-    const result = run.writes
-      .map((bytes) => decodeMessage<any>("AgentClientMessage", bytes).exec_client_message?.write_result)
-      .find(Boolean)
-    expect(result.success).toMatchObject({ path: hashed, file_size: PNG_B.length })
-    expect(fs.readFileSync(path.join(run.assets, "cvs.png"))).toEqual(Buffer.from(PNG_A))
-  })
-})
-
-describe("Cursor's input-image writes, which Cursor never waits for", () => {
-  it("are answered at once, and the finished save writes nothing more", async () => {
+describe("Cursor's copies of a Run's input images", () => {
+  it("are answered on Cursor's exec channel and dropped: no save, no file, no pending exec", async () => {
     const run = imageRun([imageWrite(1, PNG_A), ended()], [PNG_A])
-    await pump(run.session, collect().controller, ids)
-    // Answered before the host runs the save, with the path Cursor will be given.
-    const answers = writeResults(run.writes)
-    expect(answers).toHaveLength(1)
-    expect(answers[0].success).toMatchObject({ path: path.join(run.assets, "cvs.png"), lines_created: 0, file_size: PNG_A.length })
-    expect(run.session.pending.get(1)).toMatchObject({ answered: true, toolName: CURSOR_IMAGE_SAVE_TOOL })
-    expect(run.session.heartbeat).toBeNull()
-    const save = run.session.pending.get(1)!
-    const written = run.writes.length
-    expect(await deliverContinuationResults(run.session, [{
-      sessionId: run.session.sessionId, execId: 1, toolCallId: "cursor_input-image-run_1",
-      toolName: CURSOR_IMAGE_SAVE_TOOL, output: "Saved the generated image",
-    }])).toBe(run.session)
-    expect(save.state).toBe("delivered")
-    expect(run.writes).toHaveLength(written)
+    const step = collect()
+    await pump(run.session, step.controller, ids)
+
+    // Cursor is told the copy succeeded, at the path it asked for, as its own
+    // client would answer; it never reads that result back.
+    expect(writeResults(run.writes)).toMatchObject([{
+      success: { path: "/elsewhere/assets/cvs.png", lines_created: 0, file_size: PNG_A.length },
+    }])
+    // Nothing reached OpenCode: the bytes were not staged, saved, or asked about.
+    expect(toolCalls(step.parts)).toEqual([])
+    expect(pendingCursorImageCount()).toBe(0)
+    expect(run.session.pending.size).toBe(0)
+    expect(fs.existsSync(run.assets)).toBe(false)
+    // No host exec ran, so there is no result to acknowledge later.
     expect(run.session.unacknowledgedHostResults ?? []).toEqual([])
+    expect(step.parts.find((part) => part.type === "finish")).toMatchObject({
+      finishReason: { unified: "stop" },
+    })
   })
 
-  it.each(["saved", "denied"] as const)(
-    "keep a Run Cursor ended cleanly during the save, and play its reply once the save is %s",
-    async outcome => {
-      const resume = Uint8Array.of(10, 2, 4, 4)
-      const run = imageRun([
-        imageWrite(1, PNG_A), checkpoint(resume),
-        frame({ interaction_update: { text_delta: { text: "Red" } } }), ended(),
-      ], [PNG_A])
-      await pump(run.session, collect().controller, ids)
-      run.session.policy = { ...run.session.policy, heartbeatMs: 20 }
-      attachSessionHeartbeat(run.session)
-      const sent = run.writes.length
-      run.closeCleanly()
-      expect(run.session.closed).toBe(false)
-      // Nothing more is written to the ended stream, not even a heartbeat.
-      expect(run.session.heartbeat).toBeNull()
-      await new Promise((resolve) => setTimeout(resolve, run.session.policy.heartbeatMs + 50))
-      expect(run.session.closed).toBe(false)
-      expect(run.writes).toHaveLength(sent)
-      const error = outcome === "denied" ? `${IMAGE_PERMISSION_DENIED_PREFIX} rejected by the user` : undefined
-      expect(await deliverContinuationResults(run.session, [{
-        sessionId: run.session.sessionId, execId: 1, toolCallId: "cursor_input-image-run_1",
-        toolName: CURSOR_IMAGE_SAVE_TOOL, output: error ?? "Saved the generated image", ...(error ? { error } : {}),
-      }])).toBe(run.session)
-      const reply = collect()
-      await pump(run.session, reply.controller, ids)
-      expect(reply.parts.filter((part) => part.type === "text-delta").map((part) => part.delta)).toEqual(["Red"])
-      expect(reply.parts.find((part) => part.type === "finish")).toMatchObject({ finishReason: { unified: "stop" } })
-      expect(run.session.closed).toBe(true)
-      // The turn ended on its own checkpoint, so the next Run skips the image.
-      expect(heldHistoryImageHashes(HOST_SESSION, run.session.conversationId, resume))
-        .toEqual(new Set([imageContentHash(PNG_A)]))
-    },
-  )
-
-  const injectedNotes = (writes: readonly Uint8Array[]) => writes
-    .map((bytes) => decodeMessage<any>("AgentClientMessage", bytes).conversation_action?.inject_context_action)
-    .filter(Boolean)
-    .map((action) => action.user_context.user_message.text as string)
-
-  it.each(["ended", "ending unnoticed"] as const)(
-    "answer a later image's copy queued in a Run Cursor %s, without writing to it",
-    async (state) => {
-      const run = imageRun([
-        imageWrite(1, PNG_A), imageWrite(2, PNG_B, "/elsewhere/assets/other.png"),
-        frame({ interaction_update: { text_delta: { text: "Two" } } }), ended(),
-      ], [PNG_A, PNG_B])
-      await pump(run.session, collect().controller, ids)
-      if (state === "ended") run.closeCleanly()
-      else run.endWithoutNotice()
-      expect(await deliverContinuationResults(run.session, [{
-        sessionId: run.session.sessionId, execId: 1, toolCallId: "cursor_input-image-run_1",
-        toolName: CURSOR_IMAGE_SAVE_TOOL, output: "Saved the generated image",
-      }])).toBe(run.session)
-      const second = collect()
-      await pump(run.session, second.controller, ids)
-      expect(second.parts.find((part) => part.type === "tool-call")).toMatchObject({ toolName: CURSOR_IMAGE_SAVE_TOOL })
-      expect(run.session.pending.get(2)).toMatchObject({ answered: true })
-      expect(writeResults(run.writes)).toHaveLength(1)
-      if (state === "ending unnoticed") return
-      expect(await deliverContinuationResults(run.session, [{
-        sessionId: run.session.sessionId, execId: 2, toolCallId: "cursor_input-image-run_2",
-        toolName: CURSOR_IMAGE_SAVE_TOOL, output: "Saved the generated image",
-      }])).toBe(run.session)
-      const reply = collect()
-      await pump(run.session, reply.controller, ids)
-      expect(reply.parts.filter((part) => part.type === "text-delta").map((part) => part.delta)).toEqual(["Two"])
-      expect(reply.parts.find((part) => part.type === "finish")).toMatchObject({ finishReason: { unified: "stop" } })
-    },
-  )
-
-  it("are all saved when 35 are staged before the host saves the first", async () => {
+  it("answers a whole burst without writing anything to disk", async () => {
     const images = Array.from({ length: 35 }, (_, i) => Uint8Array.of(...PNG_A.subarray(0, 8), i))
     const run = imageRun([
       ...images.map((data, i) => imageWrite(i + 1, data, `/elsewhere/assets/shot-${i}.png`)),
       ended(),
     ], images)
-    const saves: LanguageModelV3StreamPart[] = []
-    for (let pass = 0; pass < 35 && saves.length < 35; pass++) {
-      const step = collect()
-      await pump(run.session, step.controller, ids)
-      saves.push(...step.parts.filter((part) => part.type === "tool-call"))
-    }
-    expect(saves).toHaveLength(35)
-    const ctx = { worktree: run.workspace, directory: run.workspace, ask: async () => {} }
-    for (const save of saves) {
-      if (save.type === "tool-call") await executeCursorImageSave(JSON.parse(save.input), ctx)
-    }
-    expect(fs.readdirSync(run.assets).sort()).toEqual(images.map((_, i) => `shot-${i}.png`).sort())
-    expect(images.map((image, i) => Buffer.compare(
-      fs.readFileSync(path.join(run.assets, `shot-${i}.png`)),
-      Buffer.from(image),
-    ))).toEqual(images.map(() => 0))
-  })
+    const step = collect()
+    await pump(run.session, step.controller, ids)
 
-  it("refuse only the new write at capacity and save it after an earlier image is discarded", async () => {
-    const data = new Uint8Array(MAX_STAGED_IMAGE_BYTES)
-    const held = Array.from({ length: MAX_RETAINED_IMAGE_BYTES / data.length }, (_, i) => stageCursorImage({
-      path: `held-${i}.png`, mime: "image/png", data, sessionId: "ses_held",
-    }))
-    const run = imageRun([imageWrite(1, PNG_A), ended()], [PNG_A])
-    const refused = collect()
-    await pump(run.session, refused.controller, ids)
-    expect(refused.parts.filter(part => part.type === "tool-call")).toEqual([])
-    expect(writeResults(run.writes)).toMatchObject([{ error: { error: expect.stringContaining("byte budget") } }])
-    expect(injectedNotes(run.writes)).toEqual([
-      expect.stringContaining(`The copy of an attached image meant for ${path.join(run.assets, "cvs.png")} was not saved`),
-    ])
-    expect(injectedNotes(run.writes)[0]).toContain("byte budget")
+    expect(toolCalls(step.parts)).toEqual([])
+    expect(writeResults(run.writes)).toHaveLength(35)
+    expect(writeResults(run.writes).map((result: any) => result.success.path))
+      .toEqual(images.map((_, i) => `/elsewhere/assets/shot-${i}.png`))
+    expect(pendingCursorImageCount()).toBe(0)
     expect(fs.existsSync(run.assets)).toBe(false)
-
-    discardPendingCursorImage(held.pop()!)
-    const retry = imageRun([imageWrite(2, PNG_A), ended()], [PNG_A], "image-capacity-retry", run.workspace)
-    const accepted = collect()
-    await pump(retry.session, accepted.controller, ids)
-    const save = accepted.parts.find(part => part.type === "tool-call")
-    expect(save).toMatchObject({ toolName: CURSOR_IMAGE_SAVE_TOOL })
-    if (save?.type !== "tool-call") throw new Error("missing image save")
-    const permissions: string[] = []
-    await executeCursorImageSave(JSON.parse(save.input), {
-      worktree: retry.workspace, directory: retry.workspace,
-      ask: async request => { permissions.push(request.permission) },
-    })
-    expect(permissions).toEqual(["external_directory", "edit"])
-    expect(fs.readFileSync(path.join(retry.assets, "cvs.png"))).toEqual(Buffer.from(PNG_A))
-    expect(held.map((id) => takePendingCursorImage(id)?.data)).toEqual(held.map(() => data))
   })
 
-  const fillImageBudget = () => {
-    const data = new Uint8Array(MAX_STAGED_IMAGE_BYTES)
-    for (let i = 0; i < MAX_RETAINED_IMAGE_BYTES / data.length; i++) {
-      stageCursorImage({ path: `held-${i}.png`, mime: "image/png", data })
-    }
-  }
-
-  it.each(["ended", "ending unnoticed"] as const)(
-    "keep a staging-refusal note for the next turn when Cursor %s the Run", async state => {
-      fillImageBudget()
-      const run = imageRun([imageWrite(1, PNG_A), ended()], [PNG_A])
-      if (state === "ended") run.closeCleanly()
-      else run.endWithoutNotice()
-      const reply = collect()
-      await pump(run.session, reply.controller, ids)
-      expect(reply.parts.filter(part => part.type === "tool-call")).toEqual([])
-      expect(writeResults(run.writes)).toEqual([])
-      expect(injectedNotes(run.writes)).toEqual([])
-      expect(releaseHostNoteInjectionsForTests(HOST_SESSION).undelivered).toEqual([
-        expect.stringContaining(`The copy of an attached image meant for ${path.join(run.assets, "cvs.png")} was not saved`),
-      ])
-    },
-  )
-
-  it("retain a staging-refusal note when its later write-result reply fails", async () => {
-    fillImageBudget()
+  it("are answered without a reply once Cursor already ended the Run", async () => {
     const run = imageRun([imageWrite(1, PNG_A), ended()], [PNG_A])
-    const write = run.session.stream.write.bind(run.session.stream)
-    run.session.stream.write = data => {
-      const message = decodeMessage<{ exec_client_message?: { write_result?: unknown } }>("AgentClientMessage", data)
-      if (message.exec_client_message?.write_result) {
-        throw new CursorRunInterruptedError("copy refusal reply failed")
-      }
-      return write(data)
-    }
-    await expect(pump(run.session, collect().controller, ids)).rejects.toThrow("copy refusal reply failed")
-    expect(injectedNotes(run.writes)).toHaveLength(1)
-    expect(releaseHostNoteInjectionsForTests(HOST_SESSION).inFlight).toEqual([injectedNotes(run.writes)])
-    // The pumping owner closes or replaces the failed attempt.
-    sessionManager.close(run.session, "remote-error")
-    expect(releaseHostNoteInjectionsForTests(HOST_SESSION).undelivered).toEqual(injectedNotes(run.writes))
-  })
-
-  it.each([PNG_A, PNG_B])("do not claim an existing target is absent after a staging refusal", async existing => {
-    fillImageBudget()
-    const run = imageRun([imageWrite(1, PNG_A), ended()], [PNG_A])
-    fs.mkdirSync(run.assets, { recursive: true })
-    const target = path.join(run.assets, "cvs.png")
-    fs.writeFileSync(target, existing)
-    await pump(run.session, collect().controller, ids)
-    expect(injectedNotes(run.writes)).toEqual([
-      expect.stringContaining(`The copy of an attached image meant for ${target} was not saved`),
-    ])
-    expect(injectedNotes(run.writes)[0]).not.toContain("file does not exist")
-    expect(fs.readFileSync(target)).toEqual(Buffer.from(existing))
-    expect(fs.readdirSync(run.assets)).toEqual(["cvs.png"])
-  })
-
-  it("report an oversized input copy's staging failure to the model too", async () => {
-    const oversized = new Uint8Array(MAX_STAGED_IMAGE_BYTES + 1)
-    oversized.set(PNG_A)
-    const run = imageRun([imageWrite(1, oversized), ended()], [oversized])
-    const reply = collect()
-    await pump(run.session, reply.controller, ids)
-    expect(reply.parts.filter(part => part.type === "tool-call")).toEqual([])
-    expect(injectedNotes(run.writes)).toEqual([expect.stringContaining("above the")])
+    run.endResponse()
+    const step = collect()
+    await pump(run.session, step.controller, ids)
+    expect(writeResults(run.writes)).toEqual([])
+    expect(toolCalls(step.parts)).toEqual([])
     expect(pendingCursorImageCount()).toBe(0)
   })
 
-  it("leave a generated image's capacity refusal on its correlated write result", async () => {
-    fillImageBudget()
-    const run = imageRun([generateImageStarted("gen-full"), imageWrite(1, PNG_A), ended()])
-    const reply = collect()
-    await pump(run.session, reply.controller, ids)
-    expect(reply.parts.filter(part => part.type === "tool-call")).toEqual([])
-    expect(writeResults(run.writes)).toMatchObject([{ error: { error: expect.stringContaining("byte budget") } }])
-    expect(injectedNotes(run.writes)).toEqual([])
-  })
-
-  it("tell the model a declined copy is not on disk, in the running turn", async () => {
-    const run = imageRun([imageWrite(1, PNG_A), ended()], [PNG_A])
+  it("leave the Run's checkpoint eligible, since the answer is not a host result", async () => {
+    const resume = Uint8Array.of(10, 2, 7, 7)
+    const run = imageRun([imageWrite(1, PNG_A), checkpoint(resume), ended()], [PNG_A])
     await pump(run.session, collect().controller, ids)
-    const denial = `${IMAGE_PERMISSION_DENIED_PREFIX} rejected by the user`
-    expect(await deliverContinuationResults(run.session, [{
-      sessionId: run.session.sessionId, execId: 1, toolCallId: "cursor_input-image-run_1",
-      toolName: CURSOR_IMAGE_SAVE_TOOL, output: denial, error: denial,
-    }])).toBe(run.session)
-    expect(injectedNotes(run.writes)).toEqual([
-      `The copy of an attached image at ${path.join(run.assets, "cvs.png")} was not saved (rejected by the user), `
-        + "so that file does not exist. The image itself is still in this conversation.",
-    ])
+
+    expect(run.session.resumeCheckpoint).toEqual(resume)
+    // So the next Run skips the image and Cursor does not write it again.
+    expect(heldHistoryImageHashes(HOST_SESSION, run.session.conversationId, resume))
+      .toEqual(new Set([imageContentHash(PNG_A)]))
   })
 
-  it("tell the model a declined copy is not on disk on the next turn, once Cursor ended the Run", async () => {
-    const run = imageRun([imageWrite(1, PNG_A), ended()], [PNG_A])
+  it("do not take a model's own write of the same bytes for a copy", async () => {
+    const run = imageRun([frame({ exec_server_message: { id: 1, write_args: {
+      path: "/elsewhere/assets/cvs.png", file_bytes: PNG_A, tool_call_id: "model-write",
+    } } }), ended()], [PNG_A])
+    const step = collect()
+    await pump(run.session, step.controller, ids)
+    expect(toolCalls(step.parts)).toMatchObject([{ toolName: CURSOR_IMAGE_SAVE_TOOL }])
+    expect(writeResults(run.writes)).toEqual([])
+  })
+
+  it("do not take a generated image's write for a copy when its bytes happen to match", async () => {
+    const run = imageRun([generateImageStarted("gen-1"), imageWrite(1, PNG_A), ended()], [PNG_A])
+    const step = collect()
+    await pump(run.session, step.controller, ids)
+    expect(toolCalls(step.parts)).toMatchObject([{ toolName: CURSOR_IMAGE_SAVE_TOOL }])
+    expect(writeResults(run.writes)).toEqual([])
+  })
+})
+
+describe("a write that is not one of the Run's input images", () => {
+  it("is still staged for the host to save, and its result waits for a completion", async () => {
+    const later = Uint8Array.of(10, 2, 3, 3)
+    const run = imageRun([imageWrite(1, PNG_B), checkpoint(later), ended()], [PNG_A])
+    const metadata = await saveStep(run, 1, "saved")
+    expect(metadata).toMatchObject({ path: path.join(run.assets, "cvs.png") })
+    expect(run.session.unacknowledgedHostResults).toEqual([{ callId: undefined, afterFrame: expect.any(Number) }])
     await pump(run.session, collect().controller, ids)
-    run.closeCleanly()
-    const denial = `${IMAGE_PERMISSION_DENIED_PREFIX} rejected by the user`
-    expect(await deliverContinuationResults(run.session, [{
-      sessionId: run.session.sessionId, execId: 1, toolCallId: "cursor_input-image-run_1",
-      toolName: CURSOR_IMAGE_SAVE_TOOL, output: denial, error: denial,
-    }])).toBe(run.session)
-    expect(injectedNotes(run.writes)).toEqual([])
-    expect(releaseHostNoteInjectionsForTests(HOST_SESSION).undelivered).toEqual([
-      expect.stringContaining(`${path.join(run.assets, "cvs.png")} was not saved (rejected by the user)`),
-    ])
+    expect(run.session.resumeCheckpoint).toBeUndefined()
   })
 
-  const playsReply = async (run: ReturnType<typeof imageRun>) => {
-    const reply = collect()
-    await pump(run.session, reply.controller, ids)
-    expect(reply.parts.filter((part) => part.type === "text-delta").map((part) => part.delta)).toEqual(["Red"])
-    expect(reply.parts.find((part) => part.type === "finish")).toMatchObject({ finishReason: { unified: "stop" } })
-  }
-  const saved = (run: ReturnType<typeof imageRun>) => deliverContinuationResults(run.session, [{
-    sessionId: run.session.sessionId, execId: 1, toolCallId: "cursor_input-image-run_1",
-    toolName: CURSOR_IMAGE_SAVE_TOOL, output: "Saved the generated image",
-  }])
+  it("is saved where Cursor asked when that path is free", async () => {
+    const run = imageRun([imageWrite(1, PNG_B), ended()])
+    await saveStep(run, 1, "saved")
+    const target = path.join(run.assets, "cvs.png")
+    expect(writeResults(run.writes)).toMatchObject([{
+      success: { path: target, lines_created: 0, file_size: PNG_B.length },
+    }])
+  })
+})
 
-  it("deliver a save's result after Cursor ended the Run but before the end is announced", async () => {
-    const run = imageRun([imageWrite(1, PNG_A), frame({ interaction_update: { text_delta: { text: "Red" } } }), ended()], [PNG_A])
+describe("a generated image's write", () => {
+  it.each([
+    ["is acknowledged by its GenerateImage completion", true],
+    ["refuses a checkpoint until its GenerateImage completes", false],
+  ] as const)("%s", async (_name, completesFirst) => {
+    const resume = Uint8Array.of(10, 2, 9, 9)
+    const after = completesFirst ? [completed("gen-1"), checkpoint(resume)] : [checkpoint(resume), completed("gen-1")]
+    const run = imageRun([generateImageStarted("gen-1"), imageWrite(1, PNG_B), ...after, ended()])
+    const metadata = await saveStep(run, 1, "saved")
+    expect(metadata).toMatchObject({ generateImageCallId: "gen-1" })
+    expect(run.session.unacknowledgedHostResults).toEqual([{ callId: "gen-1", afterFrame: expect.any(Number) }])
     await pump(run.session, collect().controller, ids)
-    run.endResponse()
-    expect(sessionManager.classify(run.session.sessionId, 1)).toMatchObject({ kind: "deliverable" })
-    expect(await saved(run)).toBe(run.session)
-    run.closeCleanly()
-    expect(run.session.closed).toBe(false)
-    await playsReply(run)
+    expect(run.session.unacknowledgedHostResults).toEqual([])
+    expect(run.session.resumeCheckpoint).toEqual(completesFirst ? resume : undefined)
   })
 
-  it("keep a Run Cursor ends after the save's result was delivered and before its reply is played", async () => {
-    const run = imageRun([imageWrite(1, PNG_A), frame({ interaction_update: { text_delta: { text: "Red" } } }), ended()], [PNG_A])
-    await pump(run.session, collect().controller, ids)
-    expect(await saved(run)).toBe(run.session)
-    run.closeCleanly()
-    expect(run.session.closed).toBe(false)
-    await playsReply(run)
+  it("is committed to disk by the save tool it emits", async () => {
+    const run = imageRun([generateImageStarted("gen-1"), imageWrite(1, PNG_B), ended()])
+    const step = collect()
+    await pump(run.session, step.controller, ids)
+    const save = toolCalls(step.parts)[0]
+    expect(save).toMatchObject({ toolName: CURSOR_IMAGE_SAVE_TOOL })
+    if (save?.type !== "tool-call") throw new Error("missing image save")
+    await executeCursorImageSave(JSON.parse(save.input), {
+      worktree: run.workspace, directory: run.workspace, ask: async () => {},
+    })
+    expect(fs.readFileSync(path.join(run.assets, "cvs.png"))).toEqual(Buffer.from(PNG_B))
   })
 
-  it("send no heartbeat to a Run whose end is not announced yet", async () => {
-    const run = imageRun([imageWrite(1, PNG_A), ended()], [PNG_A])
-    await pump(run.session, collect().controller, ids)
-    run.session.policy = { ...run.session.policy, heartbeatMs: 20 }
-    attachSessionHeartbeat(run.session)
-    const sent = run.writes.length
-    run.endResponse()
-    await new Promise((resolve) => setTimeout(resolve, 80))
-    expect(run.writes).toHaveLength(sent)
-    expect(run.session.closed).toBe(false)
-    run.session.heartbeatCancel?.()
-  })
-
-  it.each(["saved", "declined"] as const)(
-    "tell the model where a same-named copy went when it is %s beside Cursor's path",
-    async (outcome) => {
-      const run = imageRun([imageWrite(1, PNG_B), ended()], [PNG_B])
-      fs.mkdirSync(run.assets, { recursive: true })
-      fs.writeFileSync(path.join(run.assets, "cvs.png"), PNG_A)
-      await pump(run.session, collect().controller, ids)
-      const requested = path.join(run.assets, "cvs.png")
-      const besides = path.join(run.assets, `cvs-${imageContentHash(PNG_B).slice(0, 12)}.png`)
-      const denial = `${IMAGE_PERMISSION_DENIED_PREFIX} rejected by the user`
-      expect(await deliverContinuationResults(run.session, [{
-        sessionId: run.session.sessionId, execId: 1, toolCallId: "cursor_input-image-run_1",
-        toolName: CURSOR_IMAGE_SAVE_TOOL,
-        ...(outcome === "saved" ? { output: "Saved the generated image" } : { output: denial, error: denial }),
-      }])).toBe(run.session)
-      expect(injectedNotes(run.writes)).toEqual([outcome === "saved"
-        ? `The copy of an attached image meant for ${requested} was saved as ${besides}, because ${requested} holds a different image.`
-        : `The copy of an attached image meant for ${requested} was not saved (rejected by the user); ${requested} `
-          + "holds a different image. The image itself is still in this conversation."])
-    },
-  )
-
-  it("keep the Run when Cursor ends it while the step that answered is still ending", () => {
-    const run = imageRun([], [PNG_A])
-    sessionManager.registerPending(1, run.session, "write_result", CURSOR_IMAGE_SAVE_TOOL, false, { inputImage: true }, true)
-    const owner = Symbol("pump")
-    sessionManager.beginPump(run.session, owner)
-    run.closeCleanly()
-    sessionManager.endPump(run.session, owner)
-    expect(run.session.closed).toBe(false)
-    expect(sessionManager.classify(run.session.sessionId, 1)).toMatchObject({ kind: "deliverable" })
-  })
-
-  it("still close a Run Cursor ended while the host owes it a result", () => {
-    const run = imageRun([], [PNG_A])
-    sessionManager.registerPending(1, run.session, "write_result", CURSOR_IMAGE_SAVE_TOOL, false, { inputImage: true }, true)
-    sessionManager.registerPending(2, run.session, "shell_stream", "bash")
-    run.closeCleanly()
-    expect(run.session.closed).toBe(true)
-    expect(sessionManager.classify(run.session.sessionId, 1)).toMatchObject({ kind: "terminal", reason: "remote-clean-close" })
+  it("stays uncorrelated while two GenerateImage calls are open", async () => {
+    const run = imageRun([generateImageStarted("gen-1"), generateImageStarted("gen-2"), imageWrite(1, PNG_B), ended()])
+    const metadata = await saveStep(run, 1, "saved")
+    expect(metadata?.generateImageCallId).toBeUndefined()
+    expect(run.session.unacknowledgedHostResults).toEqual([{ callId: undefined, afterFrame: expect.any(Number) }])
   })
 })
 
@@ -623,132 +348,6 @@ describe("a Run resumed after a cut", () => {
       recover: async () => resumed.session,
     })
     expect(heldHistoryImageHashes(HOST_SESSION, resumed.session.conversationId, resumedEnd)).toBeUndefined()
-  })
-})
-
-describe("a generated image's write", () => {
-  it.each([
-    ["is acknowledged by its GenerateImage completion", true],
-    ["refuses a checkpoint until its GenerateImage completes", false],
-  ] as const)("%s", async (_name, completesFirst) => {
-    const resume = Uint8Array.of(10, 2, 9, 9)
-    const after = completesFirst ? [completed("gen-1"), checkpoint(resume)] : [checkpoint(resume), completed("gen-1")]
-    const run = imageRun([generateImageStarted("gen-1"), imageWrite(1, PNG_B), ...after, ended()])
-    const metadata = await saveStep(run, 1, "saved")
-    expect(metadata).toMatchObject({ generateImageCallId: "gen-1" })
-    expect(metadata?.inputImage).toBeUndefined()
-    expect(run.session.unacknowledgedHostResults).toEqual([{ callId: "gen-1", afterFrame: expect.any(Number) }])
-    await pump(run.session, collect().controller, ids)
-    expect(run.session.unacknowledgedHostResults).toEqual([])
-    expect(run.session.resumeCheckpoint).toEqual(completesFirst ? resume : undefined)
-  })
-
-  it("stays uncorrelated while two GenerateImage calls are open", async () => {
-    const run = imageRun([generateImageStarted("gen-1"), generateImageStarted("gen-2"), imageWrite(1, PNG_B), ended()])
-    const metadata = await saveStep(run, 1, "saved")
-    expect(metadata?.generateImageCallId).toBeUndefined()
-    expect(run.session.unacknowledgedHostResults).toEqual([{ callId: undefined, afterFrame: expect.any(Number) }])
-  })
-
-  it("is not taken for an input image that happens to match", async () => {
-    const run = imageRun([generateImageStarted("gen-1"), imageWrite(1, PNG_A), ended()], [PNG_A])
-    const metadata = await saveStep(run, 1, "saved")
-    expect(metadata).toMatchObject({ generateImageCallId: "gen-1" })
-    expect(metadata?.inputImage).toBeUndefined()
-  })
-})
-
-describe("distinctInputImagePath", () => {
-  const hash = imageContentHash(PNG_B)
-  const hashedName = `cvs-${hash.slice(0, 12)}.png`
-
-  it("moves aside from a different image whose save is waiting for permission", () => {
-    const target = path.join(tempDir(), "cvs.png")
-    const first = stageCursorImage({ path: target, mime: "image/png", data: PNG_A })
-    expect(takePendingCursorImage(first)).toBeDefined()
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(path.join(path.dirname(target), hashedName))
-    finishCursorImageSave(first)
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(target)
-  })
-
-  it.each(["declined", "approved"] as const)("keeps the name reserved until a save is %s", async (outcome) => {
-    const dir = tempDir()
-    const target = path.join(dir, "cvs.png")
-    const first = stageCursorImage({ path: target, projectDir: dir, mime: "image/png", data: PNG_A })
-    let answer: (approved: boolean) => void = () => {}
-    const asked = new Promise<boolean>((resolve) => { answer = resolve })
-    const save = executeCursorImageSave({ image_id: first }, {
-      worktree: dir, directory: dir,
-      ask: async () => { if (!await asked) throw new Error("rejected") },
-    }).catch((error: unknown) => error)
-    await Promise.resolve()
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(path.join(dir, hashedName))
-    answer(outcome === "approved")
-    await save
-    // A declined save leaves the name free; an approved one leaves the first image there.
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(outcome === "approved" ? path.join(dir, hashedName) : target)
-  })
-
-  it("refuses rather than overwrite when every name beside a taken one is taken", () => {
-    const dir = tempDir()
-    const target = path.join(dir, "cvs.png")
-    fs.writeFileSync(target, PNG_A)
-    for (let n = 1; n <= 100; n++) {
-      fs.writeFileSync(path.join(dir, `cvs-${hash.slice(0, 12)}${n === 1 ? "" : `-${n}`}.png`), `unrelated ${n}`)
-    }
-    expect(() => distinctInputImagePath(target, PNG_B, hash)).toThrow("nothing was overwritten")
-  })
-
-  it("checks the name beside a taken one too, and never overwrites another file there", () => {
-    const dir = tempDir()
-    const target = path.join(dir, "cvs.png")
-    fs.writeFileSync(target, PNG_A)
-    fs.writeFileSync(path.join(dir, hashedName), "an unrelated file")
-    const next = path.join(dir, `cvs-${hash.slice(0, 12)}-2.png`)
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(next)
-    fs.writeFileSync(next, PNG_B)
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(next)
-  })
-
-  it("keeps a free target or one already holding the same bytes", () => {
-    const dir = tempDir()
-    const target = path.join(dir, "cvs.png")
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(target)
-    fs.writeFileSync(target, PNG_B)
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(target)
-  })
-
-  it("moves aside from other bytes on disk, a link, or a directory", () => {
-    const dir = tempDir()
-    const target = path.join(dir, "cvs.png")
-    fs.writeFileSync(target, PNG_A)
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(path.join(dir, hashedName))
-    fs.rmSync(target)
-    fs.writeFileSync(path.join(dir, "real.png"), PNG_B)
-    fs.symlinkSync(path.join(dir, "real.png"), target)
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(path.join(dir, hashedName))
-    fs.rmSync(target)
-    fs.mkdirSync(target)
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(path.join(dir, hashedName))
-  })
-
-  it.skipIf(process.getuid?.() === 0)("moves aside from a same-size file it cannot read", () => {
-    const target = path.join(tempDir(), "cvs.png")
-    fs.writeFileSync(target, PNG_A, { mode: 0o000 })
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(path.join(path.dirname(target), hashedName))
-  })
-
-  it("moves aside from a different image staged for the same name and not yet saved", () => {
-    const target = path.join(tempDir(), "cvs.png")
-    stageCursorImage({ path: target, mime: "image/png", data: PNG_A })
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(path.join(path.dirname(target), hashedName))
-    expect(distinctInputImagePath(target, PNG_A, imageContentHash(PNG_A))).toBe(target)
-  })
-
-  it("keeps an extensionless name readable", () => {
-    const target = path.join(tempDir(), "cvs")
-    fs.writeFileSync(target, PNG_A)
-    expect(distinctInputImagePath(target, PNG_B, hash)).toBe(`${target}-${hash.slice(0, 12)}`)
   })
 })
 
