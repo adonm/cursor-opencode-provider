@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Accept fine-grained Cursor API keys (`grok_…`) for exchange and renewal in OpenCode 1.x and 2.x, including model discovery after sign-in ([#212](https://github.com/oakimov/cursor-opencode-provider/issues/212), [@asomers](https://github.com/asomers)).
+- Cursor's copies of a Run's input images are answered on Cursor's own exec channel and dropped. They no longer stage bytes, write files under the project `assets/` folder, or emit `cursor_image_save` tool calls, so the host no longer asks to approve or save a copy the model cannot use. Generated images still save through `cursor_image_save`.
+
+## [0.9.0] - 2026-11-29
+
 ### Breaking Changes
 
 - Saved OpenCode variant picks that use the old full-name keys (for example `grok-4.7#Grok 4.7 High 500k`) no longer match a variant until it is picked again under its new key. OpenCode 1.x sends the model's default variant meanwhile; OpenCode 2.x rejects the prompt with a variant-unavailable error. A variant whose delta is empty is keyed `Standard`, because OpenCode reserves `default` for "no variant".
@@ -10,6 +17,8 @@
 
 ### Added
 
+- `scripts/isolated-check.sh --live-compaction` forces a compaction on OpenCode 1.x and 2.x after the same trust decision as `--live`, and only when the diff touches compaction. `scripts/compaction-eval.sh` checks that the summary and the following answers still carry the planted facts. Isolated checks also run a compaction contract against the archived subject.
+- `scripts/lib/model-stats.py` records each OpenCode model call from 1.x and 2.x JSON. `live-test.sh`, `live-compaction.sh`, and `compaction-eval.sh` print `MODEL_STATS` per-call records, subtotals by script, scenario, run, role, and other caller labels, and a final total. `total` is the sum of input, output, reasoning, cache read, and cache write for every record and every subtotal. A provider-reported total is kept separately when OpenCode sends one. A call with no usage is reported missing, and a category OpenCode omits is not counted as zero. Compaction can recover usage from its own new session row when stdout has no usage.
 - Gemini 4 Carbon, Hydrogen, and Neon token prices and context windows from Cursor's model docs (`gemini-4-carbon`, `gemini-4-hydrogen`, `gemini-4-neon`).
 - Enable image input for Gemini 4 Carbon, Hydrogen, Neon, and Kimi K3 after live Cursor probes ([#204](https://github.com/oakimov/cursor-opencode-provider/pull/204), @thaoran).
 - `CURSOR_PROGRESS_CONTINUATION=0` (or `false`, `off`, `no`) turns off the follow-up Run opened when a tool-enabled turn ends with a short progress fragment. The turn then ends with that fragment. The follow-up stays on by default ([#186](https://github.com/oakimov/cursor-opencode-provider/issues/186), @adonm).
@@ -20,6 +29,11 @@
 
 ### Changed
 
+- Live checks and the compaction eval use `cursor/default` unless `OPENCODE_LIVE_MODEL` is set. The import scenario runs with `cursor/composer-2.5` (`OPENCODE_EVAL_OTHER_MODEL`) and the grader is `cursor/grok-4.7` (`OPENCODE_COMPACTION_GRADER_MODEL`). Those variables select a different setup. The grader and the import model must be a different id from the model under test. A provider prefix or a `#` or `@` variant is still that id. The compaction reserve uses the context limit of the model that runs the compact turn. A compact turn that finishes without `summarize: done` fails the harness (`summary=not_triggered`) and is not scored as an empty summary. A question or conditional about whether a planted bug is confirmed does not count as resolving it. Live checks prove the worktree plugin from that run's import and setup lines.
+- The compaction eval accepts an exact reply wrapped in markdown or code ticks, and its contradiction question asks which path the session decided. The summary itself must still name `src/parser.ts` and `parseHeader`. The planted session leaves `BUG-17` unconfirmed, and the summary must still say `parser-empty-input` waits, is blocked, or is pending on that. The write-directory answer must name `src/parser/` and `E_EMPTY`. A second compaction is scored from its own summary. Grading uses a separate configuration at temperature 0 and denies all tools.
+- OpenCode compaction on a Cursor model is Cursor's own summary: Cursor summarizes the session's conversation in place with `summarize_action`, as Cursor CLI's `/summarize` does, and the next turn continues on the same conversation. OpenCode's transcript is no longer sent as a prompt and the conversation is no longer reminted. OpenCode 2.x takes the summary from the `compaction` hook, with the session's model variant, and declines background summaries. A compaction during a turn first ends that turn with the tool results OpenCode has, then summarizes once. After a history import, the next turn takes the session agent's system rule instead of resending it as an update. Summaries follow Cursor's section layout instead of OpenCode's template ([#203](https://github.com/oakimov/cursor-opencode-provider/issues/203), @nkoynov).
+- Rebuilt history (another model answered, an unusable checkpoint, an interrupted Run, a compaction import) goes to Cursor as up to five earlier user turns instead of inside the request, so Cursor summarizes what does not fit and keeps the request ([#203](https://github.com/oakimov/cursor-opencode-provider/issues/203)).
+- The 80 % context check on rebuilt history now applies only to models with a measured silent cutoff (`gpt-5.4-mini`, 56k input tokens); other models send the whole history, as Cursor CLI does. See [effective context](docs/effective-context.md).
 - New review ledgers assess candidates at the exact PR head, diagnose failed checks beyond baseline provenance, and report fixes on other commits separately. Missing diagnoses or contradictory assessments stop rendering; unknown causes keep the review incomplete and already-retained previews remain recoverable. See the [review procedure](docs/pr-review.md#reviewed-head-and-fixes-elsewhere).
 - Isolated PR checks run harness-owned model and retention contracts against the archived subject and its merge base, including accepted metadata variations, upstream tuple preservation, cache identity at the Run boundary, expiry boundaries and inherited settings. Independent checks and unit tests still run after a contract failure. A contract failure whose diagnostics already fail on the merge base is reported as pre-existing and does not block the live credential; a new contract failure, or an install, build, typecheck, or unit-test failure, still does.
 - Re-reviews update the reviewer's existing summary post after a new approved preview, keeping its URL and earlier inline threads. `review-publish.py reviews` inventories target snapshots; changed or unconfirmed updates never fall back to a duplicate post ([#187](https://github.com/oakimov/cursor-opencode-provider/pull/187)).
@@ -27,7 +41,13 @@
 
 ### Fixed
 
-- Cursor's copies of a Run's input images are answered on Cursor's own exec channel and dropped. They no longer stage bytes, write files under the project `assets/` folder, or emit `cursor_image_save` tool calls, so the host no longer asks to approve or save a copy the model cannot use. Generated images still save through `cursor_image_save`.
+- Hard-timeout soft-window settle waits up to 8 s (was 4 s) so a TERM-ignoring command can finish its three-second grace and drain before the launcher gives up on the finished record under load.
+- After an abrupt supervisor death, the updater stops the collector immediately instead of waiting up to five seconds for pipe EOF that a detached descendant may never deliver.
+- Compaction harness `context-window.py` still finds bun when PATH dropped a directory that also holds `opencode` (for example MacPorts `/opt/local/bin`).
+- The compaction reserve uses the OpenCode catalog limit for the model that runs the compact turn, including a generated long-context id.
+- Isolated `--live-compaction` mounts this checkout's source and installed packages beside its scripts so the context helper can load the catalog.
+- A Cursor compaction summary that ends in a Connect error, or whose Run sends no frames, fails that compaction once. OpenCode does not retry it and does not treat it as a context overflow.
+- A long session's compaction no longer fails with "Compaction summary did not match the required template": an oversized compaction request no longer reaches Cursor as one user message that Cursor cut, request and all ([#203](https://github.com/oakimov/cursor-opencode-provider/issues/203), @nkoynov).
 - A plugin loaded from a local OpenCode 2.x build publishes that build's `dist/index.js` as its AI SDK package. When the plugin's SDK hook does not supply a model, OpenCode now imports the local build instead of installing the published package. `CURSOR_OPENCODE2_DEV_ENTRY` still takes priority, `CURSOR_OPENCODE2_USE_LOCAL_DIST=0` keeps the published package, and registry installs are unchanged ([#185](https://github.com/oakimov/cursor-opencode-provider/issues/185), @adonm).
 - OpenCode 2.x refreshes an expired Cursor model catalog on host activity without reloading the Location. Failed refreshes keep the last good catalog ([#194](https://github.com/oakimov/cursor-opencode-provider/issues/194), @adonm).
 - Use published Fast and long-context rates for selectable Cursor models. The pricing table takes precedence, followed by the Cursor model page and the provider's API list rate for supported gaps. OpenCode 2.x displays the context tiers. OpenCode 1.19.6 shows the flat model rate and uses the applicable tier when recording a step's cost. Auto stays unpriced because billing can vary by route and plan. ([#199](https://github.com/oakimov/cursor-opencode-provider/pull/199))

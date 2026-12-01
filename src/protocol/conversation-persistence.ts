@@ -59,6 +59,8 @@ export type PersistedConversation = {
   sessionEditsDenySent?: boolean
   /** Bounded CreatePlan write/review receipts for restart reconciliation. */
   planOperations?: string
+  /** The RequestContext's rule came from a history import; the next ordinary Run replaces it. */
+  provisionalBaseline?: boolean
 }
 
 /** Small per-session facts kept for the process; full snapshots stay on disk. */
@@ -220,7 +222,7 @@ function cloneConversation(value: PersistedConversation): PersistedConversation 
  * lost_request_json=15, sent_image_hashes=16 (repeated), sent_images_checkpoint_sha256=17,
  * occupancy_checkpoint=18 (token-details-only checkpoint, never Run state),
  * session_edits_deny_sent=19, plan_operations_json=20, occupancy_guard_json=21,
- * run_host_note=22.
+ * run_host_note=22, provisional_baseline=23 (bool). The next field is 24.
  * Blob: id=1, data=2. Tool: name=1, description=2,
  * input_schema_json=3, source_name=4.
  *
@@ -355,6 +357,7 @@ function encodeCacheFile(value: PersistedConversation): {
   if (value.planOperations) writer.uint32(fieldTag(20, 2)).string(value.planOperations)
   if (value.occupancyGuard) writer.uint32(fieldTag(21, 2)).string(value.occupancyGuard)
   if (value.runHostNote) writer.uint32(fieldTag(22, 2)).string(value.runHostNote)
+  if (value.provisionalBaseline) writer.uint32(fieldTag(23, 0)).bool(true)
   return { protobufBytes: writer.finish(), requestContextBytes: requestContext.length }
 }
 
@@ -382,6 +385,7 @@ function decodeProtobuf(data: Uint8Array): PersistedConversation {
   let planOperations: string | undefined
   let occupancyGuard: string | undefined
   let runHostNote: string | undefined
+  let provisionalBaseline = false
   while (reader.pos < reader.len) {
     const tag = reader.uint32()
     const wireType = tag & 7
@@ -474,6 +478,10 @@ function decodeProtobuf(data: Uint8Array): PersistedConversation {
         if (wireType !== 2) throw new Error("invalid run host note")
         runHostNote = reader.string()
         break
+      case 23:
+        if (wireType !== 0) throw new Error("invalid provisional baseline marker")
+        provisionalBaseline = reader.bool()
+        break
       default:
         reader.skipType(wireType)
     }
@@ -508,6 +516,7 @@ function decodeProtobuf(data: Uint8Array): PersistedConversation {
     ...(planOperations ? { planOperations } : {}),
     ...(occupancyGuard ? { occupancyGuard } : {}),
     ...(runHostNote ? { runHostNote } : {}),
+    ...(provisionalBaseline ? { provisionalBaseline: true } : {}),
   }
 }
 
