@@ -2,8 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- GPT-6 model pricing and context windows: `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.1-terra`, and `gpt-6-luna` are priced from Cursor’s Grok Build docs, with Fast and long-context tiers and 272k/1M context windows. Live probes confirm all seven read image input.
+
 ### Changed
 
+- Gemini 4 Argon and Carbon token prices follow Cursor’s current docs: $4 input, $0.20 cache read, $20 output per M tokens.
 - Pricing and context windows are read from the current Grok Build docs. GPT-5 family prices the docs no longer list stay at the last rates Cursor published, including Fast and long-context tiers, and a refresh keeps them. Context windows the docs no longer list are kept the same way. A price or window the docs publish replaces that retained value.
 
 ### Fixed
