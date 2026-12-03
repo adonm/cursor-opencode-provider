@@ -6,6 +6,7 @@
  */
 
 export const CURSOR_IMAGE_INPUT = {
+  "auto-smart": true,
   "claude-fable-5": true,
   "claude-fable-5-1": true,
   "claude-fable-5-2": true,
@@ -50,6 +51,13 @@ export const CURSOR_IMAGE_INPUT = {
   "gpt-5.6-luna": true,
   "gpt-5.6-sol": true,
   "gpt-5.6-terra": true,
+  "gpt-6-astra": true,
+  "gpt-6-luna": true,
+  "gpt-6-sol": true,
+  "gpt-6.1-sol": true,
+  "gpt-6.1-terra": true,
+  "gpt-6.2-astra": true,
+  "gpt-6.2-sol": true,
   "grok-4.5": true,
   "grok-4.6": true,
   "grok-4.7": true,
