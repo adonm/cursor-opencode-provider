@@ -15,7 +15,9 @@ import { CURSOR_UNPRICED_MODEL_REASONS } from "../src/pricing-data.js"
  * Recorded AvailableModels catalog (this account, 2026-11-19). The provider
  * publishes one OpenCode entry per context tier and, where Cursor publishes a
  * distinct Fast mode, per speed. Effort and thinking variants stay on that
- * entry and share its rate. Tests must not fetch Cursor.
+ * entry and share its rate. GPT-5 entries stay in this catalog. Their prices
+ * are the retained last-known rates when the current docs omit them. Tests
+ * must not fetch Cursor.
  */
 const catalog = JSON.parse(
   readFileSync(join(import.meta.dir, "fixtures/selectable-catalog.json"), "utf8"),

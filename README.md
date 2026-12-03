@@ -86,7 +86,7 @@ Follow [OpenCode 1.x](docs/opencode-1.md) or [OpenCode 2.x](docs/opencode-2.md) 
 | **1.x** | `opencode auth login` → **cursor** |
 | **2.x** | `/connect` → **Cursor** (`CURSOR_API_KEY` is also picked up) |
 
-Then use **browser login** (PKCE) or paste a legacy (`crsr_…`) or fine-grained (`grok_…`) API key from the [Cursor API Keys page](https://cursor.com/dashboard/api). For a fine-grained key, select the [Sign in to the Cursor CLI and SDK permission](https://cursor.com/docs/security/api-keys#permissions).
+Then use **browser login** (PKCE) or paste a legacy (`crsr_…`) or fine-grained (`grok_…`) API key from the [Cursor API Keys page](https://cursor.com/dashboard/api). For a fine-grained key, select the [Sign in to the Cursor CLI and SDK permission](https://docs.grok.com/build/agents-window/security/api-keys#permissions).
 
 After login, models land in `<host-cache>/cursor-models.json`. Conversation snapshots live under `<host-cache>/cursor-conversations/` (gzip protobuf, one file per host session). Retention defaults to 7 days via [`CURSOR_PROVIDER_CACHE_TTL_MS`](#environment-variables) in this fork (24 h upstream). A missing, empty, expired, or old-schema model cache is refreshed during config load when Cursor auth is available; an existing stale cache stays usable if refresh fails. OpenCode 2.x also rechecks the model catalog after expiry on host activity; a failed refresh keeps the last good catalog.
 
