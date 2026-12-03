@@ -2066,6 +2066,3206 @@
     ]
   },
   {
+    "id": "gpt-6-astra",
+    "displayName": "GPT-6 Astra",
+    "supportsThinking": false,
+    "supportsAgent": true,
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000,
+    "supportsMaxMode": true,
+    "supportsNonMaxMode": true,
+    "variants": [
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": true,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\"> High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\"> High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": true,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-astra",
+        "displayName": "GPT-6 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      }
+    ]
+  },
+  {
+    "id": "gpt-6-luna",
+    "displayName": "GPT-6 Luna",
+    "supportsThinking": false,
+    "supportsAgent": true,
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000,
+    "supportsMaxMode": true,
+    "supportsNonMaxMode": true,
+    "variants": [
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\"> None</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "none"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\"> None Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "none"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\"> Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\"> Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\"> Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": true,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\"> Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\"> High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\"> High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\"> Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\"> Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\"> Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\"> Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\">1M None</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "none"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\">1M None Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "none"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\">1M Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\">1M Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\">1M Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": true,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\">1M Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\">1M High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\">1M High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\">1M Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-luna",
+        "displayName": "GPT-6 Luna <span style=\"color: var(--cursor-text-tertiary);\">1M Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      }
+    ]
+  },
+  {
+    "id": "gpt-6-sol",
+    "displayName": "GPT-6 Sol",
+    "supportsThinking": false,
+    "supportsAgent": true,
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000,
+    "supportsMaxMode": true,
+    "supportsNonMaxMode": true,
+    "variants": [
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\"> None</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "none"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\"> None Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "none"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": true,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\"> High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\"> High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M None</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "none"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M None Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "none"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": true,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6-sol",
+        "displayName": "GPT-6 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      }
+    ]
+  },
+  {
+    "id": "gpt-6.1-sol",
+    "displayName": "GPT-6.1 Sol",
+    "supportsThinking": false,
+    "supportsAgent": true,
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000,
+    "supportsMaxMode": true,
+    "supportsNonMaxMode": true,
+    "variants": [
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": true,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\"> High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\"> High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": true,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-sol",
+        "displayName": "GPT-6.1 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      }
+    ]
+  },
+  {
+    "id": "gpt-6.1-terra",
+    "displayName": "GPT-6.1 Terra",
+    "supportsThinking": false,
+    "supportsAgent": true,
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000,
+    "supportsMaxMode": true,
+    "supportsNonMaxMode": true,
+    "variants": [
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\"> None</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "none"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\"> None Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "none"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\"> Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\"> Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\"> Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": true,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\"> Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\"> High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\"> High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\"> Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\"> Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\"> Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\"> Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\">1M None</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "none"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\">1M None Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "none"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\">1M Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\">1M Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\">1M Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": true,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\">1M Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\">1M High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\">1M High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\">1M Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.1-terra",
+        "displayName": "GPT-6.1 Terra <span style=\"color: var(--cursor-text-tertiary);\">1M Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      }
+    ]
+  },
+  {
+    "id": "gpt-6.2-astra",
+    "displayName": "GPT-6.2 Astra",
+    "supportsThinking": false,
+    "supportsAgent": true,
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000,
+    "supportsMaxMode": true,
+    "supportsNonMaxMode": true,
+    "variants": [
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": true,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\"> High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\"> High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\"> Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": true,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-astra",
+        "displayName": "GPT-6.2 Astra <span style=\"color: var(--cursor-text-tertiary);\">1M Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      }
+    ]
+  },
+  {
+    "id": "gpt-6.2-sol",
+    "displayName": "GPT-6.2 Sol",
+    "supportsThinking": false,
+    "supportsAgent": true,
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000,
+    "supportsMaxMode": true,
+    "supportsNonMaxMode": true,
+    "variants": [
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": true,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\"> High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\"> High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\"> Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "272k"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Low</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Low Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Medium</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": true,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Medium Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Extra High Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Max</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      },
+      {
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol <span style=\"color: var(--cursor-text-tertiary);\">1M Max Fast</span>",
+        "parameterValues": [
+          {
+            "id": "context",
+            "value": "1m"
+          },
+          {
+            "id": "reasoning",
+            "value": "max"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "isDefaultNonMax": false,
+        "isDefaultMax": false,
+        "isMaxMode": true
+      }
+    ]
+  },
+  {
     "id": "grok-4.5",
     "displayName": "Grok 4.5",
     "supportsThinking": true,

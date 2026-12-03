@@ -179,7 +179,7 @@ describe("pricing", () => {
 
   it("maps Gemini 4 Carbon, Hydrogen, and Neon onto served catalog ids", () => {
     const expected = [
-      { displayName: "Gemini 4 Carbon", id: "gemini-4-carbon", cost: { input: 2, output: 10, cache_read: 0.1 } },
+      { displayName: "Gemini 4 Carbon", id: "gemini-4-carbon", cost: { input: 4, output: 20, cache_read: 0.2 } },
       { displayName: "Gemini 4 Hydrogen", id: "gemini-4-hydrogen", cost: { input: 1.5, output: 7.5, cache_read: 0.075 } },
       { displayName: "Gemini 4 Neon", id: "gemini-4-neon", cost: { input: 3, output: 15, cache_read: 0.15 } },
     ] as const

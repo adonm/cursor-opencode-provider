@@ -1782,3 +1782,465 @@ Prompts bill at the base per-token rates above, including in Max Mode above 300k
 ## Data retention
 
 Muse Wonder runs under Grok Build's standard provider terms. See Meta's [zero data retention policy](https://dev.meta.ai/help/policies-and-privacy/zero-data-retention) and Grok Build's [data use overview](https://cursor.com/data-use).
+#### Models
+
+# GPT-6 Astra
+
+* Model ID: gpt-6-astra
+
+* Context window: 272k
+
+* Max context: 1M
+
+* Provider: OpenAI
+
+* Capabilities: agent, thinking, images
+
+* Speed: medium
+
+* Cost: high
+
+* Intelligence: frontier
+
+GPT-6 Astra is a high-capability OpenAI model in the GPT-6 family, built for the hardest end-to-end engineering work. It supports a 272k standard context window, up to 1M tokens in long context, image inputs, and configurable reasoning effort.
+
+## Reasoning effort
+
+GPT-6 Astra supports five reasoning effort levels: `low`, `medium` (default), `high`, `xhigh`, and `max`.
+
+## Tools
+
+GPT-6 Astra has access to all agent tools in the Agents Window including:
+
+* Search files and folders: Find files by name, read directory structures, and grep for patterns.
+
+* Web: Generate search queries and fetch results from the web.
+
+* Read files: Read file contents, including images for vision-capable models.
+
+* Edit files: Suggest edits and apply them automatically.
+
+* Run shell commands: Execute terminal commands and monitor output.
+
+* Browser: Control a browser to take screenshots, test applications, and verify visual changes.
+
+* Image generation: Generate images from text descriptions or reference images.
+
+* Ask questions: Ask clarifying questions while continuing to work in the background.
+
+* Fetch rules: Retrieve rules based on type and description.
+
+Learn more about [how tools work](/build/agents-window/agent/overview#tools) and [tool calling fundamentals](/build/agents-window/learn/tool-calling).
+
+## Pricing
+
+GPT-6 Astra is a third-party model, so it isn't part of the usage included with your [plan](/build/agents-window/models-and-pricing#third-party-models). On The X Subscription it's billed at the rates below from your prepaid credit. On legacy plans it draws from the **Other Models** pool. All prices are per million tokens.
+
+* GPT-6 Astra (OpenAI): input $10/M, cache write $12.5/M, cache read $1/M, output $50/M
+
+* GPT-6 Astra (Fast Mode, Long Context (>272k)) (OpenAI): input $40/M, cache write $50/M, cache read $4/M, output $150/M
+
+* GPT-6 Astra (Fast Mode) (OpenAI): input $20/M, cache write $25/M, cache read $2/M, output $100/M
+
+* GPT-6 Astra (Long Context (>272k)) (OpenAI): input $20/M, cache write $25/M, cache read $2/M, output $75/M
+
+A **Fast mode** tier (`gpt-6-astra-fast`) is available for priority processing at 2x the standard rates in both 272k standard context and 1M long context.
+
+Requests over 272k input tokens use long-context pricing (up to 1M tokens) at 2x standard input, cache-write, and cache-read rates and 1.5x output rates. The same multipliers apply in Fast mode: long-context requests bill at 2x the Fast input, cache-write, and cache-read rates, and 1.5x the Fast output rate. Cache writes are billed at 1.25x the uncached input rate. Global endpoints use the rates above; regional and US-only endpoints are priced 10% higher. See [Privacy and Data Governance](/build/agents-window/enterprise/privacy-and-data-governance) for data residency details.
+
+#### Models
+
+# GPT-6 Luna
+
+* Model ID: gpt-6-luna
+
+* Context window: 272k
+
+* Max context: 1M
+
+* Provider: OpenAI
+
+* Capabilities: agent, thinking, images
+
+* Speed: fast
+
+* Cost: low
+
+* Intelligence: moderate
+
+GPT-6 Luna is the smallest OpenAI model in the GPT-6 family, built for fast, low-cost everyday coding tasks. It supports a 272k standard context window, up to 1M tokens in long context, image inputs, and configurable reasoning effort.
+
+## Reasoning effort
+
+GPT-6 Luna supports six reasoning effort levels: `none`, `low`, `medium` (default), `high`, `xhigh`, and `max`.
+
+## Tools
+
+GPT-6 Luna has access to all agent tools in the Agents Window including:
+
+* Search files and folders: Find files by name, read directory structures, and grep for patterns.
+
+* Web: Generate search queries and fetch results from the web.
+
+* Read files: Read file contents, including images for vision-capable models.
+
+* Edit files: Suggest edits and apply them automatically.
+
+* Run shell commands: Execute terminal commands and monitor output.
+
+* Browser: Control a browser to take screenshots, test applications, and verify visual changes.
+
+* Image generation: Generate images from text descriptions or reference images.
+
+* Ask questions: Ask clarifying questions while continuing to work in the background.
+
+* Fetch rules: Retrieve rules based on type and description.
+
+Learn more about [how tools work](/build/agents-window/agent/overview#tools) and [tool calling fundamentals](/build/agents-window/learn/tool-calling).
+
+## Pricing
+
+GPT-6 Luna is a third-party model, so it isn't part of the usage included with your [plan](/build/agents-window/models-and-pricing#third-party-models). On The X Subscription it's billed at the rates below from your prepaid credit. On legacy plans it draws from the **Other Models** pool. All prices are per million tokens.
+
+* GPT-6 Luna (OpenAI): input $0.1/M, cache write $0.125/M, cache read $0.01/M, output $0.5/M
+
+* GPT-6 Luna (Fast Mode, Long Context (>272k)) (OpenAI): input $0.4/M, cache write $0.5/M, cache read $0.04/M, output $1.5/M
+
+* GPT-6 Luna (Fast Mode) (OpenAI): input $0.2/M, cache write $0.25/M, cache read $0.02/M, output $1/M
+
+* GPT-6 Luna (Long Context (>272k)) (OpenAI): input $0.2/M, cache write $0.25/M, cache read $0.02/M, output $0.75/M
+
+A **Fast mode** tier (`gpt-6-luna-fast`) is available for priority processing at 2x the standard rates in both 272k standard context and 1M long context.
+
+Requests over 272k input tokens use long-context pricing (up to 1M tokens) at 2x standard input, cache-write, and cache-read rates and 1.5x output rates. The same multipliers apply in Fast mode: long-context requests bill at 2x the Fast input, cache-write, and cache-read rates, and 1.5x the Fast output rate. Cache writes are billed at 1.25x the uncached input rate. Global endpoints use the rates above; regional and US-only endpoints are priced 10% higher. See [Privacy and Data Governance](/build/agents-window/enterprise/privacy-and-data-governance) for data residency details.
+
+#### Models
+
+# GPT-6 Sol
+
+* Model ID: gpt-6-sol
+
+* Context window: 272k
+
+* Max context: 1M
+
+* Provider: OpenAI
+
+* Capabilities: agent, thinking, images
+
+* Speed: medium
+
+* Cost: medium
+
+* Intelligence: frontier
+
+GPT-6 Sol is an OpenAI model in the GPT-6 family, built for complex coding, computer use, and professional work. It supports a 272k standard context window, up to 1M tokens in long context, image inputs, and configurable reasoning effort.
+
+## Reasoning effort
+
+GPT-6 Sol supports six reasoning effort levels: `none`, `low`, `medium` (default), `high`, `xhigh`, and `max`.
+
+## Tools
+
+GPT-6 Sol has access to all agent tools in the Agents Window including:
+
+* Search files and folders: Find files by name, read directory structures, and grep for patterns.
+
+* Web: Generate search queries and fetch results from the web.
+
+* Read files: Read file contents, including images for vision-capable models.
+
+* Edit files: Suggest edits and apply them automatically.
+
+* Run shell commands: Execute terminal commands and monitor output.
+
+* Browser: Control a browser to take screenshots, test applications, and verify visual changes.
+
+* Image generation: Generate images from text descriptions or reference images.
+
+* Ask questions: Ask clarifying questions while continuing to work in the background.
+
+* Fetch rules: Retrieve rules based on type and description.
+
+Learn more about [how tools work](/build/agents-window/agent/overview#tools) and [tool calling fundamentals](/build/agents-window/learn/tool-calling).
+
+## Pricing
+
+GPT-6 Sol is a third-party model, so it isn't part of the usage included with your [plan](/build/agents-window/models-and-pricing#third-party-models). On The X Subscription it's billed at the rates below from your prepaid credit. On legacy plans it draws from the **Other Models** pool. All prices are per million tokens.
+
+* GPT-6 Sol (OpenAI): input $2/M, cache write $2.5/M, cache read $0.2/M, output $10/M
+
+* GPT-6 Sol (Fast Mode, Long Context (>272k)) (OpenAI): input $8/M, cache write $10/M, cache read $0.8/M, output $30/M
+
+* GPT-6 Sol (Fast Mode) (OpenAI): input $4/M, cache write $5/M, cache read $0.4/M, output $20/M
+
+* GPT-6 Sol (Long Context (>272k)) (OpenAI): input $4/M, cache write $5/M, cache read $0.4/M, output $15/M
+
+A **Fast mode** tier (`gpt-6-sol-fast`) is available for priority processing at 2x the standard rates in both 272k standard context and 1M long context.
+
+Requests over 272k input tokens use long-context pricing (up to 1M tokens) at 2x standard input, cache-write, and cache-read rates and 1.5x output rates. The same multipliers apply in Fast mode: long-context requests bill at 2x the Fast input, cache-write, and cache-read rates, and 1.5x the Fast output rate. Cache writes are billed at 1.25x the uncached input rate. Global endpoints use the rates above; regional and US-only endpoints are priced 10% higher. See [Privacy and Data Governance](/build/agents-window/enterprise/privacy-and-data-governance) for data residency details.
+
+#### Models
+
+# GPT-6.1 Sol
+
+* Model ID: gpt-6.1-sol
+
+* Context window: 272k
+
+* Max context: 1M
+
+* Provider: OpenAI
+
+* Capabilities: agent, thinking, images
+
+* Speed: medium
+
+* Cost: medium
+
+* Intelligence: frontier
+
+GPT-6.1 Sol is an OpenAI model in the GPT-6 family, built for complex coding, computer use, and professional work. It supports a 272k standard context window, up to 1M tokens in long context, image inputs, and configurable reasoning effort.
+
+## Reasoning effort
+
+GPT-6.1 Sol supports five reasoning effort levels: `low`, `medium` (default), `high`, `xhigh`, and `max`.
+
+## Tools
+
+GPT-6.1 Sol has access to all agent tools in the Agents Window including:
+
+* Search files and folders: Find files by name, read directory structures, and grep for patterns.
+
+* Web: Generate search queries and fetch results from the web.
+
+* Read files: Read file contents, including images for vision-capable models.
+
+* Edit files: Suggest edits and apply them automatically.
+
+* Run shell commands: Execute terminal commands and monitor output.
+
+* Browser: Control a browser to take screenshots, test applications, and verify visual changes.
+
+* Image generation: Generate images from text descriptions or reference images.
+
+* Ask questions: Ask clarifying questions while continuing to work in the background.
+
+* Fetch rules: Retrieve rules based on type and description.
+
+Learn more about [how tools work](/build/agents-window/agent/overview#tools) and [tool calling fundamentals](/build/agents-window/learn/tool-calling).
+
+## Pricing
+
+GPT-6.1 Sol is a third-party model, so it isn't part of the usage included with your [plan](/build/agents-window/models-and-pricing#third-party-models). On The X Subscription it's billed at the rates below from your prepaid credit. On legacy plans it draws from the **Other Models** pool. All prices are per million tokens.
+
+* GPT-6.1 Sol (OpenAI): input $2/M, cache write $2.5/M, cache read $0.1/M, output $10/M
+
+* GPT-6.1 Sol (Fast Mode, Long Context (>272k)) (OpenAI): input $8/M, cache write $10/M, cache read $0.4/M, output $30/M
+
+* GPT-6.1 Sol (Fast Mode) (OpenAI): input $4/M, cache write $5/M, cache read $0.2/M, output $20/M
+
+* GPT-6.1 Sol (Long Context (>272k)) (OpenAI): input $4/M, cache write $5/M, cache read $0.2/M, output $15/M
+
+A **Fast mode** tier (`gpt-6.1-sol-fast`) is available for priority processing at 2x the standard rates in both 272k standard context and 1M long context.
+
+Requests over 272k input tokens use long-context pricing (up to 1M tokens) at 2x standard input, cache-write, and cache-read rates and 1.5x output rates. The same multipliers apply in Fast mode: long-context requests bill at 2x the Fast input, cache-write, and cache-read rates, and 1.5x the Fast output rate. Cache writes are billed at 1.25x the uncached input rate. Global endpoints use the rates above; regional and US-only endpoints are priced 10% higher. See [Privacy and Data Governance](/build/agents-window/enterprise/privacy-and-data-governance) for data residency details.
+
+#### Models
+
+# GPT-6.1 Terra
+
+* Model ID: gpt-6.1-terra
+
+* Context window: 272k
+
+* Max context: 1M
+
+* Provider: OpenAI
+
+* Capabilities: agent, thinking, images
+
+* Speed: fast
+
+* Cost: medium
+
+* Intelligence: high
+
+GPT-6.1 Terra is a mid-tier OpenAI model in the GPT-6 family, built for visual reasoning, computer use, and everyday coding at half the price of Sol. It supports a 272k standard context window, up to 1M tokens in long context, image inputs, and configurable reasoning effort.
+
+## Reasoning effort
+
+GPT-6.1 Terra supports six reasoning effort levels: `none`, `low`, `medium` (default), `high`, `xhigh`, and `max`.
+
+## Tools
+
+GPT-6.1 Terra has access to all agent tools in the Agents Window including:
+
+* Search files and folders: Find files by name, read directory structures, and grep for patterns.
+
+* Web: Generate search queries and fetch results from the web.
+
+* Read files: Read file contents, including images for vision-capable models.
+
+* Edit files: Suggest edits and apply them automatically.
+
+* Run shell commands: Execute terminal commands and monitor output.
+
+* Browser: Control a browser to take screenshots, test applications, and verify visual changes.
+
+* Image generation: Generate images from text descriptions or reference images.
+
+* Ask questions: Ask clarifying questions while continuing to work in the background.
+
+* Fetch rules: Retrieve rules based on type and description.
+
+Learn more about [how tools work](/build/agents-window/agent/overview#tools) and [tool calling fundamentals](/build/agents-window/learn/tool-calling).
+
+## Pricing
+
+GPT-6.1 Terra is a third-party model, so it isn't part of the usage included with your [plan](/build/agents-window/models-and-pricing#third-party-models). On The X Subscription it's billed at the rates below from your prepaid credit. On legacy plans it draws from the **Other Models** pool. All prices are per million tokens.
+
+* GPT-6.1 Terra (OpenAI): input $1/M, cache write $1.25/M, cache read $0.05/M, output $5/M
+
+* GPT-6.1 Terra (Fast Mode, Long Context (>272k)) (OpenAI): input $4/M, cache write $5/M, cache read $0.2/M, output $15/M
+
+* GPT-6.1 Terra (Fast Mode) (OpenAI): input $2/M, cache write $2.5/M, cache read $0.1/M, output $10/M
+
+* GPT-6.1 Terra (Long Context (>272k)) (OpenAI): input $2/M, cache write $2.5/M, cache read $0.1/M, output $7.5/M
+
+A **Fast mode** tier (`gpt-6.1-terra-fast`) is available for priority processing at 2x the standard rates in both 272k standard context and 1M long context.
+
+Requests over 272k input tokens use long-context pricing (up to 1M tokens) at 2x standard input, cache-write, and cache-read rates and 1.5x output rates. The same multipliers apply in Fast mode: long-context requests bill at 2x the Fast input, cache-write, and cache-read rates, and 1.5x the Fast output rate. Cache writes are billed at 1.25x the uncached input rate. Global endpoints use the rates above; regional and US-only endpoints are priced 10% higher. See [Privacy and Data Governance](/build/agents-window/enterprise/privacy-and-data-governance) for data residency details.
+
+#### Models
+
+# GPT-6.2 Astra
+
+* Model ID: gpt-6.2-astra
+
+* Context window: 272k
+
+* Max context: 1M
+
+* Provider: OpenAI
+
+* Capabilities: agent, thinking, images
+
+* Speed: medium
+
+* Cost: high
+
+* Intelligence: frontier
+
+GPT-6.2 Astra is OpenAI's most capable model in the GPT-6 family, built for the hardest end-to-end engineering work. It supports a 272k standard context window, up to 1M tokens in long context, image inputs, and configurable reasoning effort.
+
+## Reasoning effort
+
+GPT-6.2 Astra supports five reasoning effort levels: `low`, `medium` (default), `high`, `xhigh`, and `max`.
+
+## Tools
+
+GPT-6.2 Astra has access to all agent tools in the Agents Window including:
+
+* Search files and folders: Find files by name, read directory structures, and grep for patterns.
+
+* Web: Generate search queries and fetch results from the web.
+
+* Read files: Read file contents, including images for vision-capable models.
+
+* Edit files: Suggest edits and apply them automatically.
+
+* Run shell commands: Execute terminal commands and monitor output.
+
+* Browser: Control a browser to take screenshots, test applications, and verify visual changes.
+
+* Image generation: Generate images from text descriptions or reference images.
+
+* Ask questions: Ask clarifying questions while continuing to work in the background.
+
+* Fetch rules: Retrieve rules based on type and description.
+
+Learn more about [how tools work](/build/agents-window/agent/overview#tools) and [tool calling fundamentals](/build/agents-window/learn/tool-calling).
+
+## Pricing
+
+GPT-6.2 Astra is a third-party model, so it isn't part of the usage included with your [plan](/build/agents-window/models-and-pricing#third-party-models). On The X Subscription it's billed at the rates below from your prepaid credit. On legacy plans it draws from the **Other Models** pool. All prices are per million tokens.
+
+* GPT-6.2 Astra (OpenAI): input $8/M, cache write $10/M, cache read $0.4/M, output $40/M
+
+* GPT-6.2 Astra (Fast Mode, Long Context (>272k)) (OpenAI): input $32/M, cache write $40/M, cache read $1.6/M, output $120/M
+
+* GPT-6.2 Astra (Fast Mode) (OpenAI): input $16/M, cache write $20/M, cache read $0.8/M, output $80/M
+
+* GPT-6.2 Astra (Long Context (>272k)) (OpenAI): input $16/M, cache write $20/M, cache read $0.8/M, output $60/M
+
+A **Fast mode** tier (`gpt-6.2-astra-fast`) is available for priority processing at 2x the standard rates in both 272k standard context and 1M long context.
+
+Requests over 272k input tokens use long-context pricing (up to 1M tokens) at 2x standard input, cache-write, and cache-read rates and 1.5x output rates. The same multipliers apply in Fast mode: long-context requests bill at 2x the Fast input, cache-write, and cache-read rates, and 1.5x the Fast output rate. Cache writes are billed at 1.25x the uncached input rate. Global endpoints use the rates above; regional and US-only endpoints are priced 10% higher. See [Privacy and Data Governance](/build/agents-window/enterprise/privacy-and-data-governance) for data residency details.
+
+#### Models
+
+# GPT-6.2 Sol
+
+* Model ID: gpt-6.2-sol
+
+* Context window: 272k
+
+* Max context: 1M
+
+* Provider: OpenAI
+
+* Capabilities: agent, thinking, images
+
+* Speed: medium
+
+* Cost: medium
+
+* Intelligence: frontier
+
+GPT-6.2 Sol is an OpenAI model in the GPT-6 family, built for complex coding, computer use, and professional work. It supports a 272k standard context window, up to 1M tokens in long context, image inputs, and configurable reasoning effort.
+
+## Reasoning effort
+
+GPT-6.2 Sol supports five reasoning effort levels: `low`, `medium` (default), `high`, `xhigh`, and `max`.
+
+## Tools
+
+GPT-6.2 Sol has access to all agent tools in the Agents Window including:
+
+* Search files and folders: Find files by name, read directory structures, and grep for patterns.
+
+* Web: Generate search queries and fetch results from the web.
+
+* Read files: Read file contents, including images for vision-capable models.
+
+* Edit files: Suggest edits and apply them automatically.
+
+* Run shell commands: Execute terminal commands and monitor output.
+
+* Browser: Control a browser to take screenshots, test applications, and verify visual changes.
+
+* Image generation: Generate images from text descriptions or reference images.
+
+* Ask questions: Ask clarifying questions while continuing to work in the background.
+
+* Fetch rules: Retrieve rules based on type and description.
+
+Learn more about [how tools work](/build/agents-window/agent/overview#tools) and [tool calling fundamentals](/build/agents-window/learn/tool-calling).
+
+## Pricing
+
+GPT-6.2 Sol is a third-party model, so it isn't part of the usage included with your [plan](/build/agents-window/models-and-pricing#third-party-models). On The X Subscription it's billed at the rates below from your prepaid credit. On legacy plans it draws from the **Other Models** pool. All prices are per million tokens.
+
+* GPT-6.2 Sol (OpenAI): input $2/M, cache write $2.5/M, cache read $0.1/M, output $10/M
+
+* GPT-6.2 Sol (Fast Mode, Long Context (>272k)) (OpenAI): input $8/M, cache write $10/M, cache read $0.4/M, output $30/M
+
+* GPT-6.2 Sol (Fast Mode) (OpenAI): input $4/M, cache write $5/M, cache read $0.2/M, output $20/M
+
+* GPT-6.2 Sol (Long Context (>272k)) (OpenAI): input $4/M, cache write $5/M, cache read $0.2/M, output $15/M
+
+A **Fast mode** tier (`gpt-6.2-sol-fast`) is available for priority processing at 2x the standard rates in both 272k standard context and 1M long context.
+
+Requests over 272k input tokens use long-context pricing (up to 1M tokens) at 2x standard input, cache-write, and cache-read rates and 1.5x output rates. The same multipliers apply in Fast mode: long-context requests bill at 2x the Fast input, cache-write, and cache-read rates, and 1.5x the Fast output rate. Cache writes are billed at 1.25x the uncached input rate. Global endpoints use the rates above; regional and US-only endpoints are priced 10% higher. See [Privacy and Data Governance](/build/agents-window/enterprise/privacy-and-data-governance) for data residency details.
+

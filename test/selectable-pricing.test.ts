@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { modelsToConfig } from "../src/model-config.js"
 import type { ModelInfo } from "../src/models.js"
-import { modelsToCatalogModelMap } from "../src/opencode2/catalog.js"
+import { modelsToCatalogModelMap, shortVariantAliases } from "../src/opencode2/catalog.js"
 import {
   CURSOR_UNPRICED_MODEL_IDS,
   getCursorModelCost,
@@ -50,9 +50,9 @@ describe("selectable catalog pricing", () => {
     expect(uncovered).toEqual([])
   })
 
-  it("publishes probed image input and flat Gemini 4 and Kimi K3 rates on both hosts", () => {
+  it("publishes probed image input and flat rates on both hosts", () => {
     const models = [
-      { id: "gemini-4-carbon", input: 2, output: 10, cacheRead: 0.1, hasLongEntry: true },
+      { id: "gemini-4-carbon", input: 4, output: 20, cacheRead: 0.2, hasLongEntry: true },
       { id: "gemini-4-hydrogen", input: 1.5, output: 7.5, cacheRead: 0.075, hasLongEntry: true },
       { id: "gemini-4-neon", input: 3, output: 15, cacheRead: 0.15, hasLongEntry: true },
       { id: "kimi-k3", input: 3, output: 15, cacheRead: 0.3, hasLongEntry: false },
@@ -74,6 +74,66 @@ describe("selectable catalog pricing", () => {
     }
   })
 
+  it("publishes GPT-6 base, Fast, and long-context rates with 1M limits on both hosts", () => {
+    // Each GPT-6 model page publishes Fast at 2x and a >272k tier at 2x
+    // input/cache and 1.5x output, so every one gets base, Fast, and both
+    // 1M entries.
+    const models = [
+      { id: "gpt-6.2-sol", input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+      { id: "gpt-6.1-sol", input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+      { id: "gpt-6-sol", input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
+      { id: "gpt-6.2-astra", input: 8, output: 40, cacheRead: 0.4, cacheWrite: 10 },
+      { id: "gpt-6-astra", input: 10, output: 50, cacheRead: 1, cacheWrite: 12.5 },
+      { id: "gpt-6.1-terra", input: 1, output: 5, cacheRead: 0.05, cacheWrite: 1.25 },
+      { id: "gpt-6-luna", input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+    ]
+    for (const { id, input, output, cacheRead, cacheWrite } of models) {
+      const tier = {
+        tier: { type: "context", size: 272_000 },
+        input: input * 2,
+        output: output * 1.5,
+        cache_read: cacheRead * 2,
+        cache_write: cacheWrite * 2,
+      }
+      const fast = { input: input * 2, output: output * 2, cache_read: cacheRead * 2, cache_write: cacheWrite * 2 }
+      expect(config[id].cost).toEqual({ input, output, cache_read: cacheRead, cache_write: cacheWrite, tiers: [tier] })
+      expect(config[id + "-fast"].cost).toEqual({
+        ...fast,
+        tiers: [{ ...tier, input: fast.input * 2, output: fast.output * 1.5, cache_read: fast.cache_read * 2, cache_write: fast.cache_write * 2 }],
+      })
+      expect(config[id + "-1m"].cost).toEqual(config[id].cost)
+      expect(config[id + "-1m-fast"].cost).toEqual(config[id + "-fast"].cost)
+      for (const entry of [id, id + "-fast"]) {
+        expect(config[entry]).toMatchObject({
+          attachment: true,
+          reasoning: true,
+          modalities: { input: ["text", "image"], output: ["text"] },
+          limit: { context: 272_000 },
+        })
+      }
+      for (const entry of [id + "-1m", id + "-1m-fast"]) {
+        expect(config[entry].limit.context).toBe(1_000_000)
+        expect(config[entry].attachment).toBe(true)
+      }
+      expect(catalog2[id]).toMatchObject({
+        modelID: id,
+        capabilities: { input: ["text", "image"], output: ["text"] },
+        cost: [
+          { input, output, cache: { read: cacheRead, write: cacheWrite } },
+          { tier: { type: "context", size: 272_000 }, input: input * 2, output: output * 1.5, cache: { read: cacheRead * 2, write: cacheWrite * 2 } },
+        ],
+        limit: { context: 272_000 },
+      })
+      expect(catalog2[id + "-1m"]?.limit.context).toBe(1_000_000)
+      const aliases = shortVariantAliases(catalog2[id]!.variants, 272_000)
+      for (const alias of ["low", "medium", "high", "xhigh", "max"]) {
+        expect(aliases.has(alias)).toBe(true)
+      }
+    }
+    // Sol and Terra also offer a no-thinking effort; the Astra rows start at low.
+    expect(shortVariantAliases(catalog2["gpt-6-sol"]!.variants, 272_000).has("none")).toBe(true)
+    expect(shortVariantAliases(catalog2["gpt-6.2-sol"]!.variants, 272_000).has("none")).toBe(false)
+  })
   it("keeps effort and thinking variants on the entry price, and splits Fast", () => {
     expect(Object.keys(config["gpt-5.4"].variants).length).toBeGreaterThan(1)
     expect(Object.values(config["gpt-5.4"].variants).every((variant) =>
