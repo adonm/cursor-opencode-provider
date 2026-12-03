@@ -11,6 +11,50 @@ import { createManagedTerminal } from "../src/terminal-runner.js"
 import { writeStreamMessage } from "../src/stream-write.js"
 
 let _seq = 0
+
+describe("SessionManager copy teardown", () => {
+  const owned = (id: string, openCodeSessionId: string) => sessionFixture({
+    sessionId: id,
+    openCodeSessionId,
+    conversationId: `conv_${id}`,
+    stream: {
+      write() {}, end() {},
+      frames: () => ({ [Symbol.asyncIterator]: () => ({ next: async () => ({ done: true, value: undefined }) }) }) as any,
+      destroy() {}, isClosed: () => false, onTerminal: () => () => {},
+    },
+    frames: { next: async () => ({ done: true, value: undefined }) } as any,
+    pending: new Map(), displayToolCalls: new Map(), nextBridgedExecId: 900_000, blobs: new Map(),
+    toolDescriptors: [], requestContext: {},
+    usageEstimate: { inputTokens: 0, outputTokens: 0, cacheRead: 0, cacheWrite: 0, reasoningTokens: 0 },
+    allowTools: false, pumpActive: false, heartbeat: null,
+  })
+
+  // OpenCode 2 loads one module graph per Location and disposes a setup on reload.
+  // The Run map is process-shared, so a disposed copy that keeps its Runs makes a
+  // later copy refuse every compaction for that session.
+  it("a disposed copy releases its Runs so a later copy can compact the session", () => {
+    const first = new SessionManager()
+    first.registerSession(owned("run_first", "ses_shared"))
+    const second = new SessionManager()
+    expect(second.hasOpenRunElsewhere("ses_shared")).toBe(true)
+    expect(first.releaseOwnedRuns()).toBe(1)
+    expect(second.hasOpenRunElsewhere("ses_shared")).toBe(false)
+  })
+
+  it("releases only the Runs this copy owns", () => {
+    const first = new SessionManager()
+    const second = new SessionManager()
+    first.registerSession(owned("run_a", "ses_a"))
+    second.registerSession(owned("run_b", "ses_b"))
+    expect(first.releaseOwnedRuns()).toBe(1)
+    expect(first.hasOpenRunElsewhere("ses_a")).toBe(false)
+    // Another copy's live Run still blocks an in-place summary.
+    expect(first.hasOpenRunElsewhere("ses_b")).toBe(true)
+    expect(second.releaseOwnedRuns()).toBe(1)
+    expect(first.hasOpenRunElsewhere("ses_b")).toBe(false)
+  })
+})
+
 it("releases an unstarted shell reservation when cancellation closes its Run without a tool result", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "cursor-session-terminal-"))
   try {

@@ -1094,6 +1094,23 @@ export class SessionManager {
     this.toolCallRoutes.clear()
   }
 
+  /**
+   * Release this copy's Runs when the module graph that owns them is torn down
+   * (OpenCode 2 disposes a plugin setup on reload or location close).
+   *
+   * `openRunsBySession` is process-shared so a copy never summarizes beside
+   * another copy's Run. An entry leaves that registry only when its Run closes,
+   * so a setup disposed without closing its Runs leaves the session looking
+   * open to every later copy for the life of the process: compaction then
+   * refuses with "Run is open in another OpenCode location" while nothing runs.
+   * Close just the Runs this manager still owns.
+   */
+  releaseOwnedRuns(reason: SessionCloseReason = "process-disposed"): number {
+    const owned = [...this.sessions].filter((session) => !session.closed)
+    for (const session of owned) this.close(session, reason)
+    return owned.length
+  }
+
   sweepHardDeadlines(): void {
     for (const session of [...this.sessions]) {
       if (

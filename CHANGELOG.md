@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Compact a session again after a plugin reload. A plugin setup that was disposed without closing its Runs kept its session looking open in the process-wide Run registry, so every later compaction of that session failed at once with "Cursor compaction failed" until the server restarted. A disposed setup now releases the Runs it still owns.
 - Accept fine-grained Cursor API keys (`grok_…`) for exchange and renewal in OpenCode 1.x and 2.x, including model discovery after sign-in ([#212](https://github.com/oakimov/cursor-opencode-provider/issues/212), [@asomers](https://github.com/asomers)).
 - Cursor's copies of a Run's input images are answered on Cursor's own exec channel and dropped. They no longer stage bytes, write files under the project `assets/` folder, or emit `cursor_image_save` tool calls, so the host no longer asks to approve or save a copy the model cannot use. Generated images still save through `cursor_image_save`.
 - A finished plan step reports its outcome even when Cursor returns no final text. When the host repeats a finished tool result, the provider acknowledges it locally, preserves the conversation checkpoint, and carries any new host notes into the next turn ([#209](https://github.com/oakimov/cursor-opencode-provider/issues/209)).

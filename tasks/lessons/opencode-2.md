@@ -191,6 +191,15 @@ Operator setup: [OpenCode 2.x](../../docs/opencode-2.md).
   helper isolation before closing held Runs, or a helper takes the rebase.
   Keep consumed receipts as bounded tombstones: another copy can deliver the
   same event late (#131, `foreign compaction follow-ups`).
+- **A disposed plugin setup must release its Runs.** The open-Run map is
+  process-shared so no copy summarizes beside another copy's Run, and only a
+  Run close removes an entry. OpenCode 2 loads one module graph per Location
+  and disposes a setup on reload, so a setup that dropped its registrations
+  without closing its Runs left the session looking open forever: every
+  compaction then failed in ~120 ms with "Cursor compaction failed" (the
+  location guard's error, reported by the hook as a plain decline) while no
+  Run existed, and only a server restart cleared it. Release owned Runs from
+  the setup cleanup (`releaseOwnedRuns`, `test/session.test.ts`).
 - **Inbox admission precedes the model boundary.** A Cursor-side AwaitShell
   could postpone a host steer until the background job finished. Inject eligible
   plain text into the actively pumping Run, with backpressure and admission

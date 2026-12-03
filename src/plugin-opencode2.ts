@@ -49,6 +49,7 @@ import { registerTodoTools } from "./opencode2/todo-tools.js"
 import { registerCursorImageSaveTool } from "./opencode2/image-save-tool.js"
 import { OPENCODE_2_TOOL_DIALECT } from "./protocol/tools.js"
 import { clearSessionTodos } from "./todo-store.js"
+import { sessionManager } from "./session.js"
 import { markCompactionSession } from "./compaction-marker.js"
 import { hookPrompt, isBackgroundCompaction, modelRequestSettings, summarizeThroughModel } from "./opencode2/compaction-hook.js"
 import { awaitHostHistoryRewrite, noteHostHistoryRewrite } from "./host-history-rewrite.js"
@@ -843,6 +844,10 @@ const plugin: Plugin2 & { server: typeof CursorPlugin } = {
       unsubscribe?.()
       releasePermissionCalls()
       await saveOpenTurnsForShutdown()
+      // This setup owns its Runs; a reload or location close must not leave them
+      // registered as open in the process-shared Run map, or compaction in a
+      // later copy refuses forever with "Run is open in another OpenCode location".
+      sessionManager.releaseOwnedRuns("process-disposed")
       disposeHostAgentModeSwitch?.()
       disposeNativePlansDir()
       trace(`opencode2 plugin: cleanup directory=${workspaceRoot}`)
