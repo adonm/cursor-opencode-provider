@@ -364,7 +364,17 @@ These are failure lessons shared by both hosts, not a replacement for
   2's identical interruption note ten times. Deduplicating any carried part
   then swallowed a deliberate repeat (red, blue, red); only a repeat of the
   previous attempt's own text is a retry (`carryLostRequest`,
-  `test/lost-request-run.test.ts`).
+  `test/lost-request-run.test.ts`). A compaction that sees that same record
+  imports the host transcript, and appends the text when the transcript omitted
+  it at the end of the user history. An older quote cannot stand in for the
+  latest request. A Run can reach `turn_ended` on its starting checkpoint,
+  which still lacks the request. Adopt the imported conversation only when
+  its turn produces a checkpoint, so a failed import keeps the prior
+  checkpoint and recovery record. A pending, restored, or explicitly marked
+  history rewrite closes a Run still waiting on tools, then imports the
+  rewritten history. OpenCode 1.x counts completed summaries and skips earlier
+  tool results after a Cursor failure without tools (`summarizeForHostCompaction`,
+  `compactionFacts`, `test/native-compaction.test.ts`, `test/plugin.test.ts`).
 - **Predict the tool the remap will produce.** An announced edit on a new file
   becomes `write`; predicting `edit` showed a failed row beside every created
   file. An empty file has no text to replace, so it stays `write` too. A
@@ -620,6 +630,11 @@ These are failure lessons shared by both hosts, not a replacement for
   do not reinject results already delivered or notes already in seeded history.
   Reserve hook context for notices about one result
   (`test/host-notes-run.test.ts`, `test/host-notes.test.ts`).
+- **Do not rebase an acknowledged terminal tool result.** A host can retry an
+  empty assistant step with the same tool result after Cursor accepted it and
+  ended the Run. Give quiet plan completions their terminal outcome, and
+  distinguish a settled result from a transport write that never reached
+  terminal completion (`SessionManager.settleTurn`, `test/create-plan.test.ts`).
 - **Empty tools are not compaction evidence.** Waiting for a sibling catalog
   stalled standalone titles. Tool-less Runs advertise empty tools; explicit
   compaction metadata controls reset (`resolveTurnToolState`).
@@ -702,6 +717,15 @@ These are failure lessons shared by both hosts, not a replacement for
 - **A restart snapshot is more than a checkpoint.** Bindings, reachable blobs,
   context, provenance, deferred notes and steer receipts must agree. Preserve
   all blobs if reachability is uncertain (`test/conversation-persistence.test.ts`).
+  A local acknowledgment of settled tool results can become the latest
+  assistant message. Keep it as provenance alongside the last real step and
+  save any new host notes from the replay with the existing checkpoint.
+  Keep the acknowledgment in the prior step's provenance until the following
+  step finishes. The host can stop that step before reading any of its output
+  (`test/turn-provenance.test.ts`).
+  If another package copy advanced the snapshot, restore it before merging
+  the replay so the acknowledgment cannot leave the new note behind
+  (`test/host-notes-run.test.ts`).
 - **Atomic replacement does not prevent lost writers.** Partition by host
   session; gzip protobuf bytes rather than base64 JSON. Revalidate cleanup
   candidates, expire loaded sessions too, and avoid decoded snapshot duplicates

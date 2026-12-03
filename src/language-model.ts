@@ -1,4 +1,4 @@
-import { acknowledgeHostHistoryRewrite, awaitHostHistoryRewrite } from "./host-history-rewrite.js"
+import { acknowledgeHostHistoryRewrite, awaitHostHistoryRewrite, pendingHostHistoryRewrite } from "./host-history-rewrite.js"
 import { processShared } from "./process-shared.js"
 import fs from "node:fs"
 import path from "node:path"
@@ -231,7 +231,7 @@ import {
 } from "./protocol/generate-image.js"
 import { stageCursorImage } from "./image-staging.js"
 import { IMAGE_PERMISSION_DENIED_PREFIX } from "./image-save.js"
-import { checkpointTokenDetails, getCheckpoint, setCheckpoint } from "./protocol/checkpoint.js"
+import { checkpointTokenDetails, clearCheckpoint, getCheckpoint, setCheckpoint } from "./protocol/checkpoint.js"
 import {
   EarlyToolRows,
   cursorEditAnnouncement,
@@ -247,9 +247,11 @@ import {
 } from "./early-tool-rows.js"
 import {
   carryLostRequest,
+  checkpointKey,
   dropLostRequest,
   hasLostRequest,
   noteCheckpoint,
+  peekLostRequest,
   rememberLostRequest,
 } from "./lost-request.js"
 import {
@@ -260,23 +262,26 @@ import {
   type CursorConversationTokenDetails,
 } from "./protocol/token-details.js"
 import {
+  clearConversationBlobs,
   conversationBlobCount,
   inspectConversationBlobGraph,
   type ConversationBlobGraphStats,
 } from "./protocol/blob-store.js"
-import { CursorSummarizeError, pumpSummarizeRun } from "./compaction-run.js"
+import { CursorSummarizeError, CursorUnusableSummaryError, pumpSummarizeRun } from "./compaction-run.js"
 import { CURSOR_EFFECTIVE_CONTEXT, MEASURED_CONTEXT_SHARE } from "./effective-context-data.js"
 import {
   bindConversationId,
   isActiveConversationBinding,
   peekConversationId,
   resolveConversationGroupId,
+  restoreConversationBinding,
 } from "./protocol/conversation-bind.js"
 import {
   beginEmittedStep,
   detectForeignHistory,
   finishEmittedStep,
   recordEmittedPart,
+  recordSettledToolNotice,
   resumeEmittedStep,
   getTurnProvenance,
   trackTurnProvenance,
@@ -288,6 +293,7 @@ import {
   onCopyStateReplaced,
   hydrateTurnProvenance,
   persistConversationState,
+  persistSettledToolReplay,
 } from "./protocol/conversation-state.js"
 import {
   confirmHistoryImagesAtTurnEnd,
@@ -327,7 +333,14 @@ import {
   toCursorProviderError,
 } from "./errors.js"
 import { readCache, cacheFilePath, resolveVariantParameters, resolveVariantMaxMode, extractCursorVariantParameters, resolveCursorWireModelId, type ModelInfo, type ModelParameterValue } from "./models.js"
-import { getFrozenRequestContext, getLatestRequestContext, getOrBuildRequestContext, resetFrozenRequestContextsForTests } from "./context/frozen.js"
+import {
+  clearFrozenRequestContext,
+  getFrozenRequestContext,
+  getLatestRequestContext,
+  getOrBuildRequestContext,
+  resetFrozenRequestContextsForTests,
+  transferFrozenRequestContext,
+} from "./context/frozen.js"
 import { systemInstructionsRuleText, type SystemInstructions } from "./context/build.js"
 import { loadMergedConfig, type OpencodeJson } from "./context/rules.js"
 import {
@@ -1198,17 +1211,16 @@ function resolveRunBearerToken(options: CreateCursorOptions, forceRefresh = fals
 
 // ── Native compaction (Cursor CLI `/summarize`) ──
 //
-// A host compaction never sends its transcript to Cursor as a prompt. Cursor
-// summarizes the session's own conversation with `summarize_action`, under
-// the same conversation id (issue 203; private live run 2026-11-28):
+// Cursor summarizes the session's own conversation with `summarize_action`
+// (issue 203; private live run 2026-11-28):
 // - idle conversation that holds the host history → summarize it in place;
 // - a Run held mid-turn (Cursor waits on tool results) → finish that turn
 //   with the results the host has, as a fresh turn would, then summarize in
 //   place. Cursor CLI never compacts a busy conversation from the client, and
 //   neither host continues the held Run after compacting: OpenCode 1.x adds a
 //   synthetic user message, OpenCode 2 a `<conversation-checkpoint>` one;
-// - Cursor does not hold the host history (no checkpoint, another model
-//   answered, a pending host-history rewrite) → import the host history as
+// - Cursor does not hold the host history (no checkpoint, uncheckpointed
+//   request, another model answered, a host rewrite) → import the history as
 //   earlier user turns into a fresh conversation, then summarize that.
 
 /** The user text of a history-import turn; its reply is discarded. */
@@ -1268,6 +1280,9 @@ async function resolveCompactionTarget(
  */
 let summarizeReadIdleMsForTests: number | undefined
 
+/** Summarize Runs per compaction: the first, and one more after an unusable summary. */
+const MAX_SUMMARY_ATTEMPTS = 2
+
 export function setSummarizeReadIdleMsForTests(ms: number | undefined): void {
   summarizeReadIdleMsForTests = ms
 }
@@ -1288,12 +1303,14 @@ async function runSummarizeAction(input: {
    * save, so another copy or a restart does not take it for foreign history.
    */
   recordStepFor?: string
+  expectedLostRequest?: ReturnType<typeof peekLostRequest>
   signal?: AbortSignal
   requestedAt: number
 }): Promise<string> {
   const { target, sessionKey, conversationId } = input
   const requestContext = getLatestRequestContext(conversationId) ?? {}
-  const request = buildRunRequest({
+  // Each attempt is a new Run with its own run id, on the same checkpoint.
+  const request = () => buildRunRequest({
     text: "",
     modelId: target.cursorModelId,
     conversationId,
@@ -1320,27 +1337,40 @@ async function runSummarizeAction(input: {
     if (reason !== "shutdown" && stoppedSessionId && stoppedSessionId === sessionKey && input.requestedAt < at) stopNow()
   })
   let latestCheckpoint: Uint8Array | undefined
-  let result: Awaited<ReturnType<typeof pumpSummarizeRun>>
+  let result: Awaited<ReturnType<typeof pumpSummarizeRun>> | undefined
   try {
-    if (stop.signal.aborted) throw new CursorLocalCancellationError("Cursor summary cancelled")
-    const stream = await openRunWithRequest(target.token, {
-      baseURL: target.agentBaseUrl,
-      headers: input.options.headers,
-    }, request, "summarize", {
-      signal: stop.signal,
-      stoppedWithSessionId: sessionKey,
-      requestedAt: input.requestedAt,
-      ...(summarizeReadIdleMsForTests !== undefined ? { readIdleMs: summarizeReadIdleMsForTests } : {}),
-    })
-    result = await pumpSummarizeRun(stream, {
-      conversationId,
-      blobs: { conversationId },
-      requestContext,
-      heartbeatMs: resolveContinuationPolicy(input.options.continuation).heartbeatMs,
-      signal: stop.signal,
-      cancelGraceMs: HOST_INTERRUPT_GRACE_MS,
-      onCheckpoint: (bytes) => { latestCheckpoint = bytes },
-    }, { endStreamError: connectFrameError })
+    // An unusable summary (issue #208: `[toxicity=0]<bos>`) is asked for once
+    // more; a second one fails the compaction and the checkpoint stays.
+    for (let attempt = 1; !result; attempt++) {
+      if (stop.signal.aborted) throw new CursorLocalCancellationError("Cursor summary cancelled")
+      latestCheckpoint = undefined
+      const stream = await openRunWithRequest(target.token, {
+        baseURL: target.agentBaseUrl,
+        headers: input.options.headers,
+      }, request(), "summarize", {
+        signal: stop.signal,
+        stoppedWithSessionId: sessionKey,
+        requestedAt: input.requestedAt,
+        preserveLostRequest: true,
+        ...(summarizeReadIdleMsForTests !== undefined ? { readIdleMs: summarizeReadIdleMsForTests } : {}),
+      })
+      try {
+        result = await pumpSummarizeRun(stream, {
+          conversationId,
+          blobs: { conversationId },
+          requestContext,
+          heartbeatMs: resolveContinuationPolicy(input.options.continuation).heartbeatMs,
+          signal: stop.signal,
+          cancelGraceMs: HOST_INTERRUPT_GRACE_MS,
+          onCheckpoint: (bytes) => { latestCheckpoint = bytes },
+        }, { endStreamError: connectFrameError })
+      } catch (error) {
+        if (!(error instanceof CursorUnusableSummaryError) || attempt >= MAX_SUMMARY_ATTEMPTS || stop.signal.aborted) throw error
+        trace(`summarize: unusable summary conversationId=${conversationId} attempt=${attempt}: ${error.message}; asking again`)
+      }
+      if (stop.signal.aborted) throw new CursorLocalCancellationError("Cursor summary cancelled")
+    }
+    if (sessionKey) await restoreSessionState(sessionKey, opencodeGlobalCacheDir())
     if (stop.signal.aborted) throw new CursorLocalCancellationError("Cursor summary cancelled")
   } catch (error) {
     // A failed summary ends the compaction. Replay-safe offline failures still
@@ -1362,6 +1392,15 @@ async function runSummarizeAction(input: {
     input.signal?.removeEventListener("abort", stopNow)
   }
   // Only a summary that completed replaces the conversation's checkpoint.
+  if (sessionKey && (!isActiveConversationBinding(sessionKey, conversationId)
+    || getCheckpoint(conversationId) !== input.checkpoint
+    || peekLostRequest(sessionKey) !== input.expectedLostRequest
+    || pendingHostHistoryRewrite(opencodeGlobalCacheDir(), sessionKey) !== undefined
+    || postCompactionRebaseBySession.has(sessionKey)
+    || sessionManager.findOpenByOpenCodeSessionId(sessionKey)
+    || sessionManager.hasOpenRunElsewhere(sessionKey))) {
+    throw new CursorSummarizeError("Cursor compaction: this session changed during the summary")
+  }
   if (latestCheckpoint) setCheckpoint(conversationId, latestCheckpoint)
   trace(`summarize: done conversationId=${conversationId} source=${result.source} chars=${result.summary.length}`)
   if (sessionKey && input.recordStepFor) {
@@ -1412,23 +1451,64 @@ export async function summarizeForHostCompaction(input: {
   const cacheDir = opencodeGlobalCacheDir()
   const target = await resolveCompactionTarget(modelId, options, callOptions)
   const signal = callOptions.abortSignal
+  const assertNotStopped = () => {
+    const stop = sessionKey ? hostInterrupts.get(sessionKey) : undefined
+    if (signal?.aborted || (stop && stop.reason !== "shutdown" && requestedAt < stop.at)) {
+      throw new CursorLocalCancellationError("Cursor summary cancelled")
+    }
+  }
+  assertNotStopped()
+  let omittedLostText: string | undefined
+  let requiredLostText: string | undefined
+  let previous: {
+    conversationId: string
+    checkpoint: Uint8Array | undefined
+    rewrite: string | undefined
+    lost: ReturnType<typeof peekLostRequest>
+  } | undefined
 
   if (sessionKey) {
+    const cursorOptions = callOptions.providerOptions?.cursor as Record<string, unknown> | undefined
+    const rewrite = pendingHostHistoryRewrite(cacheDir, sessionKey)
+    if (rewrite !== undefined) {
+      await awaitHostHistoryRewrite(cacheDir, sessionKey)
+      if (pendingHostHistoryRewrite(cacheDir, sessionKey) !== rewrite) {
+        throw new CursorSummarizeError("Cursor compaction: the history rewrite changed before import")
+      }
+    }
+    assertNotStopped()
     const held = sessionManager.findOpenByOpenCodeSessionId(sessionKey)
-    if (!held && sessionManager.hasOpenRunElsewhere(sessionKey)) {
+    if (sessionManager.hasOpenRunElsewhere(sessionKey)) {
       // Another OpenCode Location's copy holds this session's Run; its
       // checkpoint and blobs are not here, and summarizing in place would race
       // that Run.
       throw new CursorSummarizeError("Cursor compaction: this session's Run is open in another OpenCode location")
     }
-    const rewrite = await awaitHostHistoryRewrite(cacheDir, sessionKey)
-    // Cursor is inside a turn (the held Run waits on tool results). Neither host
-    // continues that Run after compacting, and Cursor CLI never compacts a busy
-    // conversation from the client, so end the turn the way a fresh turn would:
-    // deliver the results the host has, cancel the rest and drain to
-    // `turn_ended`. Then the conversation is idle and summarizes in place.
+    // A rewrite the turn path would reset for: still pending, restored from a
+    // snapshot, or announced on this call. The host replaced the history, so a
+    // Run still waiting on tools belongs to the discarded conversation.
+    const historyReplaced = rewrite !== undefined || postCompactionRebaseBySession.has(sessionKey)
+      || cursorOptions?.[CURSOR_HISTORY_REWRITE_OPTION] === true
     let unfinished = false
-    if (held && !held.closed && !rewrite) {
+    if (held && !held.closed && historyReplaced) {
+      const superseded = sessionManager.openSessionsStoppedWith(sessionKey)
+        .filter((open) => open.openCodeSessionId === sessionKey)
+      if (superseded.some((open) => sessionManager.isActivelyPumping(open))) {
+        throw new CursorSummarizeError("Cursor compaction: this session's Run is still busy")
+      }
+      for (const open of superseded) {
+        appendUndeliveredHostNotes(sessionKey, [
+          ...(open.userTurnHostNotes ?? []),
+          ...takeHostNoteInjections(open),
+        ])
+        sessionManager.close(open, "superseded-by-new-run")
+      }
+    } else if (held && !held.closed) {
+      // Cursor is inside a turn (the held Run waits on tool results). Neither host
+      // continues that Run after compacting, and Cursor CLI never compacts a busy
+      // conversation from the client, so end the turn the way a fresh turn would:
+      // deliver the results the host has, cancel the rest and drain to
+      // `turn_ended`. Then the conversation is idle and summarizes in place.
       const prepared = await preparePriorSessionForFreshTurn(sessionKey, {
         toolResults: compactionToolResults(callOptions, input.history),
         cancelReason: COMPACTION_PENDING_CANCEL_REASON,
@@ -1442,37 +1522,49 @@ export async function summarizeForHostCompaction(input: {
       // Without `turn_ended` the checkpoint may predate side effects: import.
       unfinished = prepared === "settled-only"
     }
+    assertNotStopped()
     const liveId = peekConversationId(sessionKey)
     const checkpoint = getCheckpoint(liveId)
+    const lost = peekLostRequest(sessionKey)
+    previous = { conversationId: liveId, checkpoint, rewrite, lost }
     // A turn that was held here was Cursor's own: its history is not foreign.
-    const foreign = checkpoint?.length && !rewrite && !held
+    const foreign = checkpoint?.length && !historyReplaced && !held
       ? detectForeignHistory({ sessionKey, conversationId: liveId, prompt: input.history })
       : undefined
     // The provider's last step ended in tool calls but no Run holds them (a
     // restart or a lost Run): the checkpoint predates results the host has.
     const step = getTurnProvenance(sessionKey)
     const owesResults = !held && step?.conversationId === liveId && step.toolCallIds.length > 0
+    // Even a Run that reached turn_ended can leave the request uncheckpointed.
+    // Use the same checkpoint identity as the ordinary turn's carry.
+    const lostRequest = !historyReplaced
+      && lost?.conversationId === liveId && lost.checkpointKey === checkpointKey(checkpoint)
+    if (lostRequest) {
+      requiredLostText = lost.text
+      if (!compactionHistoryEndsWithRequest(input.history, lost.text, input.recordStep)) omittedLostText = lost.text
+    }
     // OpenCode 1.x sends a serialized transcript with no assistant messages, so
     // its plugin reports whether the latest answer was Cursor's. Another model's
     // answer, or not knowing, means the checkpoint may miss turns: import.
     const latestAnswer = (callOptions.providerOptions?.cursor as Record<string, unknown> | undefined)
       ?.[CURSOR_COMPACTION_LATEST_ANSWER_OPTION]
     const hostSaysForeign = latestAnswer === "other" || latestAnswer === "unknown"
-    if (checkpoint?.length && !rewrite && !unfinished && !foreign && !owesResults && !hostSaysForeign) {
+    if (checkpoint?.length && !historyReplaced && !unfinished && !foreign && !owesResults && !hostSaysForeign && !lostRequest) {
       const summary = await runSummarizeAction({
         target, options, sessionKey, conversationId: liveId, checkpoint, signal, requestedAt,
+        expectedLostRequest: lost,
         ...(input.recordStep ? { recordStepFor: liveId } : {}),
       })
       rememberAnsweredSummary(sessionKey, liveId, summary)
       return { summary, mode: "live", conversationId: liveId }
     }
     trace(`summarize: importing host history first sessionKey=${sessionKey} ` +
-      `reason=${rewrite ? "host-history-rewrite" : unfinished ? "unfinished-held-turn" : foreign ? `foreign-history:${foreign}`
-        : owesResults ? "unanswered-tool-calls" : hostSaysForeign ? `latest-answer:${String(latestAnswer)}` : "no-checkpoint"}`)
+      `reason=${historyReplaced ? "host-history-rewrite" : unfinished ? "unfinished-held-turn" : foreign ? `foreign-history:${foreign}`
+        : owesResults ? "unanswered-tool-calls" : hostSaysForeign ? `latest-answer:${String(latestAnswer)}`
+        : lostRequest ? "lost-request" : "no-checkpoint"}`)
   }
 
-  const history = input.history.filter((message) => message.role !== "system")
-  if (!history.some((message) => message.role === "user" || message.role === "assistant")) {
+  if (!omittedLostText && !input.history.some((message) => message.role === "user" || message.role === "assistant")) {
     throw new CursorSummarizeError("Nothing to compact yet")
   }
   const cursorOptions = callOptions.providerOptions?.cursor as Record<string, unknown> | undefined
@@ -1480,6 +1572,9 @@ export async function summarizeForHostCompaction(input: {
     ...callOptions,
     prompt: [
       ...input.history,
+      ...(omittedLostText
+        ? [{ role: "user" as const, content: [{ type: "text" as const, text: omittedLostText }] }]
+        : []),
       { role: "user", content: [{ type: "text", text: HISTORY_IMPORT_ACK }] },
     ],
     tools: callOptions.tools ?? [],
@@ -1489,27 +1584,113 @@ export async function summarizeForHostCompaction(input: {
       cursor: { ...cursorOptions, [CURSOR_COMPACTION_OPTION]: false, [CURSOR_COMPACTION_HOOK_OPTION]: undefined },
     },
   }
-  const openImport = async (recovery?: CursorRunRecovery) =>
-    startSession(modelId, await resolveRunBearerToken(options), importCall, options, {
-      recovery, importHistory: true, requestedAt,
+  const imports = new Map<string, string | undefined>()
+  let importRun: CursorSession | undefined
+  const openImport = async (recovery?: CursorRunRecovery) => {
+    const session = await startSession(modelId, await resolveRunBearerToken(options), importCall, options, {
+      recovery,
+      importHistory: {
+        conversations: imports,
+        previousId: previous?.conversationId,
+        requiredLostText,
+        classic: input.recordStep,
+      },
+      requestedAt,
     })
-  let session = await openImport()
-  session = await pumpWithRecovery({
-    initialSession: session,
-    controller: discardingController(),
-    abortSignal: signal,
-    recover: (recovery) => openImport(recovery),
-    onSession: (next) => { session = next },
-  })
-  const conversationId = session.conversationId
-  const checkpoint = getCheckpoint(conversationId)
-  if (!checkpoint?.length) throw new CursorSummarizeError("Cursor's import turn returned no checkpoint")
-  const summary = await runSummarizeAction({
-    target, options, sessionKey, conversationId, checkpoint, signal, requestedAt,
-    ...(input.recordStep ? { recordStepFor: conversationId } : {}),
-  })
-  if (sessionKey) rememberAnsweredSummary(sessionKey, conversationId, summary)
-  return { summary, mode: "import", conversationId }
+    importRun = session
+    cancelIfHostStoppedSince(session)
+    return session
+  }
+  try {
+    const session = await pumpWithRecovery({
+      initialSession: await openImport(),
+      controller: discardingController(),
+      abortSignal: signal,
+      recover: openImport,
+    })
+    if (!session.closed) {
+      sessionManager.close(session)
+      throw new CursorSummarizeError("Cursor's import turn did not finish")
+    }
+    const conversationId = session.conversationId
+    const checkpoint = getCheckpoint(conversationId)
+    if (!checkpoint?.length) throw new CursorSummarizeError("Cursor's import turn returned no checkpoint")
+    assertNotStopped()
+    if (sessionKey && previous) {
+      // The import replaces the previous conversation only after its turn has
+      // finished with a checkpoint. Do not overwrite a newer turn or rewrite.
+      await restoreSessionState(sessionKey, cacheDir)
+      assertNotStopped()
+      if (!isActiveConversationBinding(sessionKey, previous.conversationId)
+        || getCheckpoint(previous.conversationId) !== previous.checkpoint
+        || pendingHostHistoryRewrite(cacheDir, sessionKey) !== previous.rewrite
+        || peekLostRequest(sessionKey) !== previous.lost
+        || sessionManager.findOpenByOpenCodeSessionId(sessionKey)
+        || sessionManager.hasOpenRunElsewhere(sessionKey)) {
+        throw new CursorSummarizeError("Cursor compaction: this session changed during the history import")
+      }
+      restoreConversationBinding(sessionKey, conversationId)
+      const importedAssistant = imports.get(conversationId)
+      imports.delete(conversationId)
+      clearCompactionConversation(previous.conversationId)
+      acknowledgeHostHistoryRewrite(cacheDir, sessionKey)
+      postCompactionRebaseBySession.delete(sessionKey)
+      dropLostRequest(sessionKey)
+      forgetHeldHistoryImages(sessionKey)
+      trackTurnProvenance(sessionKey, conversationId, importedAssistant)
+      rememberPromptIdentity(sessionKey, {
+        hostAgent: session.hostAgent || promptIdentityBySession.get(sessionKey)?.hostAgent,
+        systemPromptHash: session.stableSystemPromptHash,
+      })
+      await persistTerminalCheckpoint({ ...session, openCodeSessionId: sessionKey })
+    }
+    const summary = await runSummarizeAction({
+      target, options, sessionKey, conversationId, checkpoint, signal, requestedAt,
+      ...(input.recordStep ? { recordStepFor: conversationId } : {}),
+    })
+    if (sessionKey) rememberAnsweredSummary(sessionKey, conversationId, summary)
+    return { summary, mode: "import", conversationId }
+  } finally {
+    // A host Stop can take ownership of the stream from pumpWithRecovery. Its
+    // final drain may still update the staged checkpoint.
+    if (importRun) {
+      await cancelsInFlight.get(importRun)
+      if (!importRun.closed) sessionManager.close(importRun)
+    }
+    for (const conversationId of imports.keys()) clearCompactionConversation(conversationId)
+  }
+}
+
+function clearCompactionConversation(conversationId: string): void {
+  clearCheckpoint(conversationId)
+  clearConversationBlobs(conversationId)
+  clearFrozenRequestContext(conversationId)
+}
+
+function compactionUserText(text: string, classic: boolean): string {
+  if (!classic || !text.startsWith("[User]: ")) return text
+  // Serialized 1.x entries include the assistant's reply and tool output.
+  return text.slice("[User]: ".length)
+    .split(/\n\[(?:Assistant(?: reasoning| tool call)?\]: |Tool (?:result|error)\]: |Attached )/, 1)[0]!
+    .trimEnd()
+}
+
+function compactionHistoryEndsWithRequest(
+  history: LanguageModelV3CallOptions["prompt"], text: string, classic: boolean,
+): boolean {
+  let end = history.length
+  while (end > 0 && history[end - 1]?.role !== "user") end--
+  let suffix = ""
+  for (let index = end - 1; index >= 0; index--) {
+    const message = history[index]!
+    if (message.role === "system" || hostTailNote(message)) continue
+    if (message.role !== "user") break
+    const request = compactionUserText(extractUserText(message), classic)
+    suffix = suffix ? `${request}\n\n${suffix}` : request
+    if (suffix === text) return true
+    if (suffix.length >= text.length) return false
+  }
+  return false
 }
 
 /**
@@ -1659,7 +1840,7 @@ async function doStreamImpl(
     }
   }
   const withoutAnswered = await leaveOutAnsweredEarlySteers(callOptions.prompt, opencodeSessionKey(callOptions))
-  if (withoutAnswered === "all") return { stream: answeredSteerStream() }
+  if (withoutAnswered === "all") return { stream: finishedHostStepStream() }
   if (withoutAnswered) callOptions = { ...callOptions, prompt: withoutAnswered }
   const prompt = callOptions.prompt
   // The Bearer token is resolved for every Run this call opens, including
@@ -1704,12 +1885,44 @@ async function doStreamImpl(
     const steered = continuationAfterEarlySteers(prompt, opencodeSessionKey(callOptions))
     if (steered) ({ results: trailingToolResults, session } = steered)
   }
+  if (!session && trailingToolResults.length > 0) {
+    const sessionKey = opencodeSessionKey(callOptions)
+    const settled = trailingToolResults.map(result => sessionManager.settledResult(sessionKey, result))
+    const last = settled.at(-1)
+    if (sessionKey && last && settled.every(turn => turn !== undefined)) {
+      const replayNotes = collectHostNoteBodies(trailingToolResults.flatMap(result => result.notes ?? []))
+      await saveSettledToolReplay(sessionKey, last.conversationId, callOptions.abortSignal, () => {
+        const seen = new Set(undeliveredHostNotes(sessionKey).map(hostNoteHash))
+        for (const turn of new Set(settled)) {
+          for (const hash of turn.noteHashes) seen.add(hash)
+        }
+        const notes: string[] = []
+        for (const note of replayNotes) {
+          const hash = hostNoteHash(note)
+          last.noteHashes.add(hash)
+          if (seen.has(hash)) continue
+          seen.add(hash)
+          notes.push(note)
+        }
+        if (notes.length) {
+          appendUndeliveredHostNotes(sessionKey, [{ notes, order: nextHostNoteOrder++ }])
+        }
+        const recorded = recordSettledToolNotice(sessionKey, last.conversationId, last.notice)
+        if (recorded || notes.length) {
+          return { hostNote: encodePersistedHostNotes(undeliveredHostNotes(sessionKey)) }
+        }
+        return undefined
+      })
+      trace("continuation: host repeated settled tool results — ending without opening a Run")
+      return { stream: finishedHostStepStream(last.notice) }
+    }
+  }
   // A restarted process cannot resume a CreatePlan interaction from its old
   // checkpoint: it predates persistence/review and could request the write again.
   const mayStartPlanTurn = !isCompactionCall(callOptions, opencodeSessionKey(callOptions))
     && computeAllowTools(extractTools(callOptions).length, callOptions.toolChoice)
   if (!session && interruptedPlanContinuation(prompt, opencodeSessionKey(callOptions), mayStartPlanTurn)) {
-    return { stream: answeredSteerStream(PLAN_INTERRUPTED_NOTICE) }
+    return { stream: finishedHostStepStream(PLAN_INTERRUPTED_NOTICE) }
   }
   // A call that must open a Run gets its credential before it changes any
   // session state (plan mode, finishing the prior held Run), so a login that
@@ -1773,7 +1986,7 @@ async function doStreamImpl(
     // Delivery itself may have lost the held Run. Do not rebase that failed
     // plan continuation onto a checkpoint from before the host mutation.
     if (interruptedPlanContinuation(prompt, sessionKey, mayStartPlanTurn)) {
-      return { stream: answeredSteerStream(PLAN_INTERRUPTED_NOTICE) }
+      return { stream: finishedHostStepStream(PLAN_INTERRUPTED_NOTICE) }
     }
     if (!session && trailingToolResults.length > 0) {
       // True continuation (prompt ends with tool results) but the held-open Run
@@ -2475,6 +2688,25 @@ onCopyStateReplaced((sessionKey) => {
   mirroredTodosBySession.delete(sessionKey)
 })
 
+async function saveSettledToolReplay(
+  sessionKey: string, conversationId: string, signal: AbortSignal | undefined,
+  applyReplay: Parameters<typeof persistSettledToolReplay>[3],
+): Promise<void> {
+  const cacheDir = opencodeGlobalCacheDir()
+  for (let attempt = 0; attempt < 3; attempt++) {
+    signal?.throwIfAborted()
+    if (attempt > 0) await restoreSessionState(sessionKey, cacheDir)
+    const handled = await persistSettledToolReplay(cacheDir, sessionKey, conversationId, applyReplay).catch(error => {
+      // The write lane invalidates the stale disk snapshot on failure.
+      // The notes and notice remain on this copy for the next turn.
+      trace(`conversation persistence: settled tool replay save failed sessionKey=${sessionKey}: ${String(error)}`)
+      return true
+    })
+    if (handled) return
+  }
+  throw new CursorTransportError("Cursor session is still updating the tool continuation")
+}
+
 /** Restore receipts before matching a promoted copy, which may need no Run at all. */
 async function restoreSessionState(sessionKey: string | undefined, cacheDir: string): Promise<void> {
   if (sessionKey) {
@@ -2516,13 +2748,13 @@ async function openRunWithRequest(
   options: { baseURL: string; headers?: Record<string, string> },
   request: Uint8Array,
   operation: string,
-  owner: { signal?: AbortSignal; stoppedWithSessionId?: string; requestedAt: number; readIdleMs?: number },
+  owner: { signal?: AbortSignal; stoppedWithSessionId?: string; requestedAt: number; readIdleMs?: number; preserveLostRequest?: boolean },
 ): Promise<BidiStream> {
   let stream: BidiStream | undefined
   let cancelled = false
   const cancel = () => {
     cancelled = true
-    dropLostRequest(owner.stoppedWithSessionId)
+    if (!owner.preserveLostRequest) dropLostRequest(owner.stoppedWithSessionId)
     stream?.destroy()
   }
   // Only the opening phase follows this signal. The host's later tool-calls
@@ -2577,7 +2809,12 @@ async function startSession(
      * deliver no host notes or reminders. Its reply is discarded; the caller
      * then summarizes the new conversation with `summarize_action`.
      */
-    importHistory?: boolean
+    importHistory?: {
+      conversations: Map<string, string | undefined>
+      previousId?: string
+      requiredLostText?: string
+      classic: boolean
+    }
   },
 ): Promise<CursorSession> {
   const continuationPolicy = resolveContinuationPolicy(options.continuation)
@@ -2591,7 +2828,8 @@ async function startSession(
   const sessionEditsDenied = sessionEditsDeniedFromCallOptions(callOptions)
   // A compaction call never opens a turn Run (see `compactionStream`); only
   // the provider's own history-import turn takes these branches.
-  const isCompaction = startOptions?.importHistory === true
+  const historyImport = startOptions?.importHistory
+  const isCompaction = historyImport !== undefined
   const toolState = await resolveTurnToolState({
     sessionKey,
     incomingTools,
@@ -2646,9 +2884,9 @@ async function startSession(
   let frozenSystemPromptHash: string | undefined
   const resetState = resolveTurnConversationReset({
     // Title/helpers cannot consume the durable main conversation's rebase.
-    sessionKey: ephemeralRun ? undefined : sessionKey,
+    sessionKey: ephemeralRun || isCompaction ? undefined : sessionKey,
     historyImport: isCompaction,
-    historyRewrite: !ephemeralRun && (providerOptions?.[CURSOR_HISTORY_REWRITE_OPTION] === true
+    historyRewrite: !ephemeralRun && !isCompaction && (providerOptions?.[CURSOR_HISTORY_REWRITE_OPTION] === true
       || (!!sessionKey && await awaitHostHistoryRewrite(cacheDir, sessionKey))),
   })
   // Cursor could not restore the stored checkpoint (missing blobs) before this
@@ -2673,11 +2911,17 @@ async function startSession(
   // system prompt and OpenCode's newly compacted history.
   let bound = resuming
     ? { conversationId: resumeRecovery!.conversationId, reset: false, previousId: undefined }
-    : bindConversationId(sessionKey, {
+    : bindConversationId(isCompaction ? undefined : sessionKey, {
         reset: resetState.reset || recovery?.kind === "rebase" || !!foreignHistory,
         ephemeral: ephemeralRun,
       })
-  if (sessionKey && !ephemeralRun) {
+  if (historyImport && !resuming) {
+    historyImport.conversations.set(bound.conversationId, undefined)
+    if (historyImport.previousId) {
+      transferFrozenRequestContext(historyImport.previousId, bound.conversationId, true)
+    }
+  }
+  if (sessionKey && !ephemeralRun && !isCompaction) {
     if (bound.reset) acknowledgeHostHistoryRewrite(cacheDir, sessionKey)
     trackTurnProvenance(sessionKey, bound.conversationId)
   }
@@ -2712,7 +2956,7 @@ async function startSession(
   const resetReason = forcedResetReason
     ?? (recovery?.kind === "rebase" ? "interrupted-run" : (resetState.reason ?? "unknown"))
   if (bound.reset) {
-    if (sessionKey) {
+    if (sessionKey && !isCompaction) {
       forgetHeldHistoryImages(sessionKey)
       await clearPersistedConversationState(cacheDir, sessionKey, bound.previousId).catch((error) => {
         trace(`conversation persistence: reset cleanup failed sessionKey=${sessionKey}: ${String(error)}`)
@@ -2762,7 +3006,7 @@ async function startSession(
         latest: liveText,
       })
     }
-  } else if (sessionKey && recovery?.kind === "rebase") {
+  } else if (sessionKey && !isCompaction && recovery?.kind === "rebase") {
     dropLostRequest(sessionKey)
   }
   // After an approved SwitchMode, inject the Cursor CLI-shaped mode reminder
@@ -2879,7 +3123,7 @@ async function startSession(
     // the checkpoint snapshot so this turn's TurnEnded save does not drop it.
     const previousIdentity = sessionKey ? promptIdentityBySession.get(sessionKey) : undefined
     frozenSystemPromptHash = admitted.epoch.baselineHash.trim() || previousIdentity?.systemPromptHash
-    if (sessionKey) {
+    if (sessionKey && !isCompaction) {
       rememberPromptIdentity(sessionKey, {
         hostAgent: hostAgent || previousIdentity?.hostAgent,
         systemPromptHash: frozenSystemPromptHash,
@@ -2941,9 +3185,27 @@ async function startSession(
 
   if (!conversationState?.length && history.length > 0) {
     if (isCompaction) {
-      history = trimHistoryToMeasuredContext(cursorModelId, history, (systemPrompt?.length ?? 0) + userText.length)
+      const trimmed = trimHistoryToMeasuredContext(cursorModelId, history, (systemPrompt?.length ?? 0) + userText.length)
+      if (historyImport.requiredLostText && trimmed[0] !== history[0]) {
+        const keptUserText = trimmed.filter((message) => message.role === "user")
+          .map((message) => compactionUserText(message.content, historyImport.classic)).join("\n\n")
+        if (!`\n\n${keptUserText}\n\n`.includes(`\n\n${historyImport.requiredLostText}\n\n`)) {
+          throw new CursorSummarizeError("Cursor compaction would discard an uncheckpointed request")
+        }
+      }
+      history = trimmed
     } else {
       assertMeasuredContextFits({ cursorModelId, history, systemPrompt, userText })
+    }
+  }
+  if (historyImport && !resuming) {
+    // Future host calls still see this assistant in the transcript. Recognize it
+    // only if the import actually seeded its text after trimming.
+    const lastAssistant = prompt.filter((message) => message.role === "assistant").at(-1)
+    const assistantText = lastAssistant && extractAssistantHistoryText(lastAssistant)
+    const lastSeededAssistant = history.filter((message) => message.role === "assistant").at(-1)
+    if (assistantText && lastSeededAssistant?.content.endsWith(assistantText)) {
+      historyImport.conversations.set(conversationId, assistantText)
     }
   }
 
@@ -3066,6 +3328,7 @@ async function startSession(
     signal: callOptions.abortSignal,
     stoppedWithSessionId: lifecycle ? undefined : sessionKey,
     requestedAt: startOptions?.requestedAt ?? Date.now(),
+    preserveLostRequest: isCompaction,
   })
   userTurnHostNotes.sent()
   if (!isCompaction && !lifecycle && !resuming) recordSessionEditsGuidance(conversationId, sessionEditsDenied)
@@ -3118,7 +3381,7 @@ async function startSession(
       createPlanInTurn: false,
       switchModeInTurn: false,
     },
-    openCodeSessionId: ephemeralRun ? undefined : sessionKey,
+    openCodeSessionId: ephemeralRun || isCompaction ? undefined : sessionKey,
     stoppedWithSessionId: lifecycle ? undefined : sessionKey,
     userTurnHostNotes: userTurnHostNotes.carriedNotes,
     checkpointRebaseEligible: !ephemeralRun && !resuming && !recovery && !!conversationState,
@@ -3193,6 +3456,7 @@ async function startSession(
       signal,
       stoppedWithSessionId: session.stoppedWithSessionId ?? session.openCodeSessionId,
       requestedAt: session.requestedAt ?? session.createdAt,
+      preserveLostRequest: isCompaction,
     })
     abortIfNeeded(signal, next)
     session.heartbeatCancel?.()
@@ -4717,6 +4981,10 @@ async function deliverContinuationResultsNow(
       return undefined
     }
     deliveredResults++
+    const planWrite = pending.resultField === CREATE_PLAN_RESULT_FIELD && pending.resultMetadata?.createPlanPhase === "write"
+    if (planWrite && reviewResult.error === undefined && !reviewResult.interrupted && !reviewResult.refusal) {
+      session.planSaved = true
+    }
     if (noteExecResult(session.stepOrder, r.execId, r.refusal || r.interrupted ? "refused" : "done")) {
       trace(`step-order: result execId=${r.execId} refused=${!!(r.refusal || r.interrupted)} held=${session.stepOrder?.held.length ?? 0}`)
     }
@@ -4757,7 +5025,7 @@ async function deliverContinuationResultsNow(
     if (deliveredCreatePlan && !deliveredCreatePlan.approved && deliveredCreatePlan.endTurn) {
       session.planReviewDeclined = true
       trace("create_plan: execution not approved; ending the owning turn")
-    } else if (deliveredCreatePlan && !deliveredCreatePlan.approved) {
+    } else if (deliveredCreatePlan && !deliveredCreatePlan.approved && !planWrite) {
       trace("create_plan: freeform refine; continuing the owning turn in plan mode")
     }
     if (deliveredCreatePlan?.approved) {
@@ -4807,6 +5075,10 @@ async function deliverContinuationResultsNow(
       `continuation: wrote ${resultKind} execId=${r.execId} field=${pending.resultField} ` +
         `frames=${outcome.framesWritten} outLen=${r.output.length}`,
     )
+  }
+  if (deliveredResults > 0 && stepNotes.length > 0) {
+    const noteHashes = session.continuationNoteHashes ??= new Set()
+    for (const note of stepNotes) noteHashes.add(hostNoteHash(note))
   }
   // A declined review ends this turn. Do not inject another instruction that
   // could cause Cursor to start a subsequent step before its cancellation;
@@ -5131,6 +5403,10 @@ function collectHostNoteBodies(notes: ReadonlyArray<string | undefined>): string
   return notes.filter((note): note is string => typeof note === "string" && note.length > 0)
 }
 
+function hostNoteHash(note: string): string {
+  return createHash("sha256").update(note).digest("hex")
+}
+
 /** At turn_ended, keep this Run's unacknowledged host notes for the next user turn. */
 function keepUndeliveredHostNotes(session: CursorSession): void {
   if (session.openCodeSessionId) releaseHostNoteInjections(session.openCodeSessionId, "turn-ended", session)
@@ -5314,14 +5590,14 @@ function interruptedPlanContinuation(prompt: LanguageModelV3CallOptions["prompt"
   return priorCall >= 0 || extractToolResults(prompt).some(result => calls.has(result.toolCallId))
 }
 
-function answeredSteerStream(notice?: string): ReadableStream<V3Part> {
+function finishedHostStepStream(notice?: string): ReadableStream<V3Part> {
   return new ReadableStream<V3Part>({
     start(controller) {
       controller.enqueue({ type: "stream-start", warnings: [] } as V3Part)
       if (notice) {
-        controller.enqueue({ type: "text-start", id: "plan-interrupted" })
-        controller.enqueue({ type: "text-delta", id: "plan-interrupted", delta: notice })
-        controller.enqueue({ type: "text-end", id: "plan-interrupted" })
+        controller.enqueue({ type: "text-start", id: "finished-host-step" })
+        controller.enqueue({ type: "text-delta", id: "finished-host-step", delta: notice })
+        controller.enqueue({ type: "text-end", id: "finished-host-step" })
       }
       controller.enqueue({
         type: "finish",
@@ -5688,12 +5964,14 @@ export async function pump(
   /** Model output this step streamed to the host: its output estimate until `TurnEnded`. */
   let stepOutputChars = 0
   let stepReasoningChars = 0
-  const safeEnqueue = (part: V3Part): boolean => {
+  const safeEnqueue = (part: V3Part, modelOutput = true): boolean => {
     if (streamClosed) return false
     try {
       controller.enqueue(part)
-      stepOutputChars += streamedOutputChars(part)
-      if (part.type === "reasoning-delta") stepReasoningChars += part.delta.length
+      if (modelOutput) {
+        stepOutputChars += streamedOutputChars(part)
+        if (part.type === "reasoning-delta") stepReasoningChars += part.delta.length
+      }
       if (session.openCodeSessionId) {
         recordEmittedPart(
           session.openCodeSessionId,
@@ -6056,7 +6334,7 @@ export async function pump(
     }
     emitVisibleText(text)
   }
-  const emitVisibleText = (input: string) => {
+  const emitVisibleText = (input: string, modelOutput = true) => {
     const text = withParagraphBreak(assistantText, input)
     assistantText += text
     replaySafety.markBarrier("visible-text")
@@ -6069,8 +6347,8 @@ export async function pump(
       safeEnqueue({ type: "text-start", id: textId } as V3Part)
       textStarted = true
     }
-    session.usageEstimate.outputTokens += estimateTokens(text.length)
-    safeEnqueue({ type: "text-delta", id: textId, delta: text } as V3Part)
+    if (modelOutput) session.usageEstimate.outputTokens += estimateTokens(text.length)
+    safeEnqueue({ type: "text-delta", id: textId, delta: text } as V3Part, modelOutput)
   }
   /**
    * The plan body arrives on the interaction query, after the model may already
@@ -6145,6 +6423,17 @@ export async function pump(
     safeEnqueue({ type: "tool-input-start", id: row.toolCallId, toolName } as V3Part)
     closeEarlyRow(row, { kind: "outcome", text, isError: true })
   }
+  const planOutcomeNotice = () => session.planReviewDeclined ? "Plan execution was not approved."
+    : session.planSaved ? "Plan saved." : undefined
+
+  const reportQuietPlanOutcome = (): boolean => {
+    const notice = planOutcomeNotice()
+    if (!notice || assistantText.trim()) return false
+    // This is the host-visible final step. Record it before saving provenance,
+    // or a resumed process will mistake the notice for a different provider.
+    emitVisibleText(notice, false)
+    return true
+  }
   const emitFinish = (
     te: Record<string, unknown> | undefined,
     reason: LanguageModelV3FinishReason,
@@ -6154,6 +6443,9 @@ export async function pump(
   ) => {
     settleOpenEarlyRows(reason.unified === "tool-calls" && emittedHostTools > 0)
     flushToollessText()
+    if (reason.unified === "stop") {
+      sessionManager.settleTurn(session, planOutcomeNotice() ?? "The previous tool step is already complete.")
+    }
     closeOpenSpans()
     if (options?.unbilled && !te) {
       // Calls released from a hold belong to a Cursor step already booked with
@@ -6588,6 +6880,8 @@ export async function pump(
           || (session.pending.size === 0 && isHostAgentHandoffPending(session.openCodeSessionId, session.sessionId)))) {
         // Cancellation is an explicit terminal acknowledgment, not TurnEnded.
         // Preserve its final checkpoint without inventing aggregate billing.
+        reportQuietPlanOutcome()
+        if (session.openCodeSessionId) finishEmittedStep(session.openCodeSessionId, session.conversationId)
         await persistTerminalCheckpoint(session)
         trace(session.planReviewDeclined
           ? "create_plan: Run cancellation acknowledged after execution was declined"
@@ -6797,6 +7091,7 @@ export async function pump(
       // TurnEnded counts what this Run streamed; a reopened Run estimates only its own output.
       stepOutputChars = 0
       stepReasoningChars = 0
+      const reportedPlanOutcome = reportQuietPlanOutcome()
       if (session.openCodeSessionId) finishEmittedStep(session.openCodeSessionId, session.conversationId)
       confirmRunImagesAtTurnEnd(session)
       await persistTerminalCheckpoint(session)
@@ -6824,6 +7119,7 @@ export async function pump(
       if (
         typeof session.reopenWithUserMessage === "function"
         && !session.planReviewDeclined
+        && !reportedPlanOutcome
         && !isHostAgentHandoffPending(session.openCodeSessionId, session.sessionId)
         // A steer Cursor did not take runs as OpenCode's next step; a nudge would delay it.
         && steers.leftToHost === 0
