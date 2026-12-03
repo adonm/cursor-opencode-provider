@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- A compaction that runs before any model call in a freshly loaded plugin no longer fails with `Cursor compaction unavailable` (shown as `capacity_limit`). The hook left the summary to the host's own model call, which Cursor serves normally.
 - Compact a session again after a plugin reload. A plugin setup that was disposed without closing its Runs kept its session looking open in the process-wide Run registry, so every later compaction of that session failed at once with "Cursor compaction failed" until the server restarted. A disposed setup now releases the Runs it still owns.
 - Accept fine-grained Cursor API keys (`grok_…`) for exchange and renewal in OpenCode 1.x and 2.x, including model discovery after sign-in ([#212](https://github.com/oakimov/cursor-opencode-provider/issues/212), [@asomers](https://github.com/asomers)).
 - Cursor's copies of a Run's input images are answered on Cursor's own exec channel and dropped. They no longer stage bytes, write files under the project `assets/` folder, or emit `cursor_image_save` tool calls, so the host no longer asks to approve or save a copy the model cannot use. Generated images still save through `cursor_image_save`.

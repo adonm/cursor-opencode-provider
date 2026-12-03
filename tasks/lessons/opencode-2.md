@@ -191,6 +191,14 @@ Operator setup: [OpenCode 2.x](../../docs/opencode-2.md).
   helper isolation before closing held Runs, or a helper takes the rebase.
   Keep consumed receipts as bounded tombstones: another copy can deliver the
   same event late (#131, `foreign compaction follow-ups`).
+- **A cold model cache is not a compaction failure.** The 2.x hook answers a
+  compaction from a per-setup `compactionLanguages` map filled only by the
+  `aisdk.language` hook. A compaction that is the first request after a setup
+  or reload found nothing, declined `unavailable`, and the host sanitized
+  "Cursor compaction unavailable" to `capacity_limit` — indistinguishable in
+  the UI from a real Cursor capacity error, while Cursor was healthy. Leave
+  `event.result` unset so the host's own model call summarizes
+  (`test/plugin-opencode2.test.ts`, cold vs warm compaction).
 - **A disposed plugin setup must release its Runs.** The open-Run map is
   process-shared so no copy summarizes beside another copy's Run, and only a
   Run close removes an entry. OpenCode 2 loads one module graph per Location

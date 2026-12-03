@@ -572,8 +572,12 @@ const plugin: Plugin2 & { server: typeof CursorPlugin } = {
           // after two declines until the next compaction.
           return decline("declined")
         }
+        // Declining here fails the compaction with "Cursor compaction unavailable"
+        // (which the host sanitizes to capacity_limit) even though Cursor is healthy.
+        // The host's own model call can still produce the summary through
+        // `compactionStream`, so leave `event.result` unset and let it run.
         const language = compactionLanguages.get(event.model.id)
-        if (!language) return decline("unavailable")
+        if (!language) return undefined
         const { [CURSOR_COMPACTION_HOOK_OPTION]: _ignored, ...providerOptions } = event.options
         const directory = getSessionDirectory(event.sessionID)
         // The host's own call would carry the model's and its variant's settings

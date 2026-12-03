@@ -1529,6 +1529,52 @@ describe("opencode2 setup", () => {
     }
   })
 
+  // A compaction can be the first request after a plugin setup or reload: no model
+  // call has run yet, so the `language` hook never filled this copy's cache. Declining
+  // then failed every such compaction with "Cursor compaction unavailable", which the
+  // host sanitizes to capacity_limit even though Cursor is healthy.
+  test("the compaction hook leaves the host call to summarize when no model is cached yet", async () => {
+    const { ctx, hooks } = fakeContext()
+    await setupPlugin(ctx)
+
+    const event: any = {
+      sessionID: "s-cold-compaction",
+      agent: "compaction",
+      model: { providerID: "cursor", id: "gpt-6.2-sol", modelID: "gpt-6.2-sol" },
+      system: [{ type: "text", text: "sys" }],
+      messages: [{ id: "m1", role: "user", type: "user", content: [{ type: "text", text: "hello" }] }],
+      tools: {},
+      options: {},
+    }
+    await hooks.get("session.compaction")!(event)
+
+    // No summary from the hook, and no decline marker: the host runs its own call.
+    expect(event.result).toBeUndefined()
+    expect(event.options.opencodeCompactionHook).toBeUndefined()
+  })
+
+  test("a cached model answers the compaction through the hook", async () => {
+    const { ctx, hooks } = fakeContext()
+    await setupPlugin(ctx)
+    await hooks.get("aisdk.language")!({
+      model: { providerID: "cursor", id: "gpt-6.2-sol", modelID: "gpt-6.2-sol" },
+      sdk: { languageModel: () => ({ doStream: async () => ({
+        stream: new ReadableStream({ start(c) { c.enqueue({ type: "text-delta", delta: "S" }); c.close() } }),
+      }) }) },
+      options: {},
+    })
+    const event: any = {
+      sessionID: "s-warm-compaction",
+      agent: "compaction",
+      model: { providerID: "cursor", id: "gpt-6.2-sol", modelID: "gpt-6.2-sol" },
+      system: [{ type: "text", text: "sys" }],
+      messages: [{ id: "m1", role: "user", type: "user", content: [{ type: "text", text: "hello" }] }],
+      tools: {},
+      options: {},
+    }
+    await hooks.get("session.compaction")!(event)
+    expect(event.result).toEqual({ summary: "S" })
+  })
   test("the aisdk language hook resolves the wire model id", async () => {
     const { ctx, hooks } = fakeContext()
     await setupPlugin(ctx)
