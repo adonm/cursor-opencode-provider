@@ -214,14 +214,14 @@ export const CURSOR_MODEL_COSTS = {
     "cache_read": 0.075
   },
   "gemini-4-argon": {
-    "input": 2,
-    "output": 10,
-    "cache_read": 0.1
+    "input": 4,
+    "output": 20,
+    "cache_read": 0.2
   },
   "gemini-4-carbon": {
-    "input": 2,
-    "output": 10,
-    "cache_read": 0.1
+    "input": 4,
+    "output": 20,
+    "cache_read": 0.2
   },
   "gemini-4-hydrogen": {
     "input": 1.5,
@@ -437,6 +437,48 @@ export const CURSOR_MODEL_COSTS = {
         "cache_write": 10
       }
     ]
+  },
+  "gpt-6-astra": {
+    "input": 10,
+    "output": 50,
+    "cache_read": 1,
+    "cache_write": 12.5
+  },
+  "gpt-6-luna": {
+    "input": 0.1,
+    "output": 0.5,
+    "cache_read": 0.01,
+    "cache_write": 0.125
+  },
+  "gpt-6-sol": {
+    "input": 2,
+    "output": 10,
+    "cache_read": 0.2,
+    "cache_write": 2.5
+  },
+  "gpt-6.1-sol": {
+    "input": 2,
+    "output": 10,
+    "cache_read": 0.1,
+    "cache_write": 2.5
+  },
+  "gpt-6.1-terra": {
+    "input": 1,
+    "output": 5,
+    "cache_read": 0.05,
+    "cache_write": 1.25
+  },
+  "gpt-6.2-astra": {
+    "input": 8,
+    "output": 40,
+    "cache_read": 0.4,
+    "cache_write": 10
+  },
+  "gpt-6.2-sol": {
+    "input": 2,
+    "output": 10,
+    "cache_read": 0.1,
+    "cache_write": 2.5
   },
   "grok-4.5": {
     "input": 2,
@@ -675,6 +717,34 @@ export const CURSOR_MODEL_CONTEXTS = {
     "maxContextForMaxMode": 1000000
   },
   "gpt-5.6-terra": {
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000
+  },
+  "gpt-6-astra": {
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000
+  },
+  "gpt-6-luna": {
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000
+  },
+  "gpt-6-sol": {
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000
+  },
+  "gpt-6.1-sol": {
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000
+  },
+  "gpt-6.1-terra": {
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000
+  },
+  "gpt-6.2-astra": {
+    "maxContext": 272000,
+    "maxContextForMaxMode": 1000000
+  },
+  "gpt-6.2-sol": {
     "maxContext": 272000,
     "maxContextForMaxMode": 1000000
   },
